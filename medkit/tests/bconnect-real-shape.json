@@ -699,20 +699,6 @@
   ]
  },
  {
-  "name": "manifest",
-  "rows": 221,
-  "columns": [
-   "\"Table\"",
-   "\"CsvRows\"",
-   "\"SourceRows\"",
-   "\"Match\"",
-   "\"Files\"",
-   "\"Bytes\"",
-   "\"MissingColumns\"",
-   "\"ExcludedColumns\""
-  ]
- },
- {
   "name": "F_Account_Chart",
   "rows": 190,
   "columns": [

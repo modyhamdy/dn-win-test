@@ -96,11 +96,15 @@ $hex = @(
     (New-RevHex 'شراب كحة للأطفال'),
     (New-RevHex 'فيتامين سي فوار')
 )
+# Always returns a bracketed, escaped identifier, and is used as-is in SQL: a
+# reserved word or a name with a space must not end up double-bracketed ([[x]]).
 function Format-Ident {
     param([string]$Name)
-    $n = $Name -replace '[\[\]]', ''
-    if ($n -match '^[A-Za-z_][A-Za-z0-9_]*$') { return $n }
-    return '[' + $n + ']'
+    $n = [string]$Name
+    $n = $n.Trim('"')
+    $n = $n -replace '[\[\]]', ''
+    if ([string]::IsNullOrWhiteSpace($n)) { $n = 'col' }
+    return '[' + ($n -replace ']', ']]') + ']'
 }
 
 $swBuild = [System.Diagnostics.Stopwatch]::StartNew()
@@ -116,11 +120,11 @@ foreach ($t in $plan) {
     $c3 = Format-Ident $(if ($cols.Count -gt 2) { $cols[2] } else { 'name_ar' })
     $c4 = Format-Ident $(if ($cols.Count -gt 3) { $cols[3] } else { 'amount' })
     $ddl = @"
-CREATE TABLE [dbo].[$tbl] (
-    [$c1] int NOT NULL PRIMARY KEY,
-    [$c2] nvarchar(120) NULL,
-    [$c3] varchar(120) NULL,
-    [$c4] decimal(18,2) NULL,
+CREATE TABLE [dbo].$tbl (
+    $c1 int NOT NULL PRIMARY KEY,
+    $c2 nvarchar(120) NULL,
+    $c3 varchar(120) NULL,
+    $c4 decimal(18,2) NULL,
     [dn_created] datetime NULL,
     [dn_note] nvarchar(200) NULL
 );
@@ -129,7 +133,7 @@ CREATE TABLE [dbo].[$tbl] (
     $n = [long]$t.rows
     if ($n -gt 0) {
         $ins = @"
-INSERT INTO [dbo].[$tbl] ([$c1],[$c2],[$c3],[$c4],[dn_created],[dn_note])
+INSERT INTO [dbo].$tbl ($c1,$c2,$c3,$c4,[dn_created],[dn_note])
 SELECT i, N'صنف رقم ' + CAST(i AS nvarchar(20)),
        CASE i % 4 WHEN 0 THEN CAST($($hex[0]) AS varchar(120)) WHEN 1 THEN CAST($($hex[1]) AS varchar(120)) WHEN 2 THEN CAST($($hex[2]) AS varchar(120)) ELSE CAST($($hex[3]) AS varchar(120)) END,
        CAST((i % 900) * 1.25 AS decimal(18,2)),
@@ -301,7 +305,7 @@ if ($manifestPath) {
             $csvPath = [string]$t.File
             if (-not (Test-Path -LiteralPath $csvPath)) { continue }
             $csvText = [System.IO.File]::ReadAllText($csvPath, [System.Text.Encoding]::UTF8)
-            $rows = @((Invoke-SqlReader -Provider $prov -Query "SELECT TOP 5 * FROM [dbo].[$tbl]").Rows)
+            $rows = @((Invoke-SqlReader -Provider $prov -Query "SELECT TOP 5 * FROM [dbo].$tbl").Rows)
             foreach ($r in $rows) {
                 for ($ci = 0; $ci -lt $r.Length; $ci++) {
                     $stored = [string]$r[$ci]
