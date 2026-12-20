@@ -158,7 +158,10 @@ jobs:
             const attempt = async (label, tk) => {
               await dismiss();
               let fillRes = "none";
-              try { await page.locator("#lictok").fill(tk, { timeout: 5000 }); fillRes = "ok:" + (await page.locator("#lictok").inputValue()).length; }
+              try {
+                if (tk.startsWith("TYPE:")) { await page.locator("#lictok").fill(""); await page.locator("#lictok").click(); await page.locator("#lictok").type(tk.slice(5), { delay: 2 }); fillRes = "typed:" + (await page.locator("#lictok").inputValue()).length; }
+                else { await page.locator("#lictok").fill(tk, { timeout: 5000 }); fillRes = "ok:" + (await page.locator("#lictok").inputValue()).length; }
+              }
               catch (e) { fillRes = "err:" + e.message.split("\n")[0]; }
               const beforeT = await text();
               let clicked = "none";
@@ -181,6 +184,12 @@ jobs:
               return rec;
             };
             const results = [];
+            if (MODE === "multi2") {
+              results.push(await attempt("a-empty", ""));
+              results.push(await attempt("b-typed", "TYPE:" + (process.env.LIC_TOKEN2 || "")));
+              results.push(await attempt("c-typed-cit01", "TYPE:" + TOKEN));
+              fs.writeFileSync(path.join(out, "attempts.json"), JSON.stringify(results, null, 1));
+            }
             if (MODE === "multi") {
               results.push(await attempt("1-garbage", "XYZ-not-a-token"));
               results.push(await attempt("2-otherdevice", process.env.LIC_TOKEN2 || ""));
