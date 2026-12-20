@@ -3,16 +3,31 @@
   {
    "section": "الرئيسية",
    "cards": 0,
+   "badges": {
+    "ready": 0,
+    "partial": 0,
+    "soon": 0
+   },
    "openedReal": 0
   },
   {
    "section": "لوحة التحكم",
    "cards": 0,
+   "badges": {
+    "ready": 0,
+    "partial": 0,
+    "soon": 0
+   },
    "openedReal": 0
   },
   {
    "section": "المبيعات",
    "cards": 0,
+   "badges": {
+    "ready": 0,
+    "partial": 0,
+    "soon": 0
+   },
    "openedReal": 0
   },
   {
@@ -29,32 +44,56 @@
   {
    "section": "المخزون",
    "card": "إدارة الباركود والأكواد البديلة",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 4,
+   "buttons": 23,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ▾ إدارة الأصناف والأدوية والمستلزما"
   },
   {
    "section": "المخزون",
    "card": "تسجيل التشغيلات (أرقام التشغيلة)",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 4,
+   "buttons": 23,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ▾ إدارة الأصناف والأدوية والمستلزما"
   },
   {
    "section": "المخزون",
    "card": "تسجيل تاريخ الإنتاج والصلاحية",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 4,
+   "buttons": 23,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ▾ إدارة الأصناف والأدوية والمستلزما"
   },
   {
    "section": "المخزون",
    "card": "تنبيهات قرب انتهاء الصلاحية",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 1,
+   "buttons": 19,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ▾ إدارة الأصناف والأدوية والمستلزما"
   },
   {
    "section": "المخزون",
-   "card": "إدارة الحد الأدنى والأقصى للمخزون",
-   "clicked": false
-  },
-  {
-   "section": "المخزون",
-   "cards": 7,
-   "openedReal": 1
+   "cards": 6,
+   "badges": {
+    "ready": 22,
+    "partial": 0,
+    "soon": 2
+   },
+   "openedReal": 5
   },
   {
    "section": "المشتريات والموردون",
@@ -70,32 +109,56 @@
   {
    "section": "المشتريات والموردون",
    "card": "إنشاء أوامر الشراء",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 1,
+   "buttons": 20,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات والموردون ▾ إدارة المور"
   },
   {
    "section": "المشتريات والموردون",
    "card": "تسجيل فواتير المشتريات",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 13,
+   "buttons": 20,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات والموردون ▾ إدارة المور"
   },
   {
    "section": "المشتريات والموردون",
    "card": "مقارنة أسعار الموردين",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 2,
+   "buttons": 21,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات والموردون ▾ إدارة المور"
   },
   {
    "section": "المشتريات والموردون",
    "card": "متابعة الديون والمدفوعات",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 1,
+   "buttons": 20,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات والموردون ▾ إدارة المور"
   },
   {
    "section": "المشتريات والموردون",
-   "card": "حساب الخصومات والبونص",
-   "clicked": false
-  },
-  {
-   "section": "المشتريات والموردون",
-   "cards": 7,
-   "openedReal": 1
+   "cards": 6,
+   "badges": {
+    "ready": 13,
+    "partial": 0,
+    "soon": 1
+   },
+   "openedReal": 5
   },
   {
    "section": "الإدارة المالية",
@@ -111,32 +174,56 @@
   {
    "section": "الإدارة المالية",
    "card": "إجمالي المبيعات",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 3,
+   "buttons": 24,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات والموردون ◂ الإدارة الم"
   },
   {
    "section": "الإدارة المالية",
    "card": "هامش الربح لكل صنف",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 3,
+   "buttons": 21,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات والموردون ◂ الإدارة الم"
   },
   {
    "section": "الإدارة المالية",
    "card": "التدفقات النقدية",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 7,
+   "buttons": 34,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات والموردون ◂ الإدارة الم"
   },
   {
    "section": "الإدارة المالية",
    "card": "المصروفات الثابتة والمتغيرة",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 7,
+   "buttons": 34,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات والموردون ◂ الإدارة الم"
   },
   {
    "section": "الإدارة المالية",
-   "card": "حسابات الموردين والعملاء",
-   "clicked": false
-  },
-  {
-   "section": "الإدارة المالية",
-   "cards": 7,
-   "openedReal": 1
+   "cards": 6,
+   "badges": {
+    "ready": 45,
+    "partial": 4,
+    "soon": 0
+   },
+   "openedReal": 5
   },
   {
    "section": "الموظفين",
@@ -152,32 +239,56 @@
   {
    "section": "الموظفين",
    "card": "صلاحيات مختلفة",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 1,
+   "buttons": 22,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات والموردون ◂ الإدارة الم"
   },
   {
    "section": "الموظفين",
    "card": "تسجيل الحضور والانصراف",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 2,
+   "buttons": 24,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات والموردون ◂ الإدارة الم"
   },
   {
    "section": "الموظفين",
    "card": "متابعة المبيعات لكل موظف",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 3,
+   "buttons": 20,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات والموردون ◂ الإدارة الم"
   },
   {
    "section": "الموظفين",
    "card": "تسجيل الخصومات والمرتجعات",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 3,
+   "buttons": 20,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات والموردون ◂ الإدارة الم"
   },
   {
    "section": "الموظفين",
-   "card": "سجل كامل لكل العمليات",
-   "clicked": false
-  },
-  {
-   "section": "الموظفين",
-   "cards": 7,
-   "openedReal": 1
+   "cards": 6,
+   "badges": {
+    "ready": 8,
+    "partial": 0,
+    "soon": 0
+   },
+   "openedReal": 5
   },
   {
    "section": "العملاء",
@@ -193,32 +304,56 @@
   {
    "section": "العملاء",
    "card": "سجل المشتريات",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 1,
+   "buttons": 19,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات والموردون ◂ الإدارة الم"
   },
   {
    "section": "العملاء",
    "card": "حسابات العملاء والمديونيات",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 1,
+   "buttons": 20,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات والموردون ◂ الإدارة الم"
   },
   {
    "section": "العملاء",
    "card": "برامج الولاء والنقاط",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 5,
+   "buttons": 19,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات والموردون ◂ الإدارة الم"
   },
   {
    "section": "العملاء",
    "card": "كوبونات الخصم",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 1,
+   "buttons": 20,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات والموردون ◂ الإدارة الم"
   },
   {
    "section": "العملاء",
-   "card": "تنبيهات إعادة شراء المنتجات",
-   "clicked": false
-  },
-  {
-   "section": "العملاء",
-   "cards": 7,
-   "openedReal": 1
+   "cards": 6,
+   "badges": {
+    "ready": 16,
+    "partial": 0,
+    "soon": 0
+   },
+   "openedReal": 5
   },
   {
    "section": "التوصيل والطلبات",
@@ -234,32 +369,56 @@
   {
    "section": "التوصيل والطلبات",
    "card": "تسجيل الطلبات الهاتفية",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 2,
+   "buttons": 22,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات والموردون ◂ الإدارة الم"
   },
   {
    "section": "التوصيل والطلبات",
    "card": "متابعة حالة الطلب",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 2,
+   "buttons": 22,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات والموردون ◂ الإدارة الم"
   },
   {
    "section": "التوصيل والطلبات",
    "card": "تحديد عنوان العميل",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 2,
+   "buttons": 22,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات والموردون ◂ الإدارة الم"
   },
   {
    "section": "التوصيل والطلبات",
    "card": "حساب رسوم التوصيل",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 3,
+   "buttons": 21,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات والموردون ◂ الإدارة الم"
   },
   {
    "section": "التوصيل والطلبات",
-   "card": "توزيع الطلبات على المندوبين",
-   "clicked": false
-  },
-  {
-   "section": "التوصيل والطلبات",
-   "cards": 7,
-   "openedReal": 1
+   "cards": 6,
+   "badges": {
+    "ready": 7,
+    "partial": 1,
+    "soon": 0
+   },
+   "openedReal": 5
   },
   {
    "section": "الذكاء الاصطناعي",
@@ -275,32 +434,56 @@
   {
    "section": "الذكاء الاصطناعي",
    "card": "مستشار الأعمال الذكي",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 1,
+   "buttons": 20,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات والموردون ◂ الإدارة الم"
   },
   {
    "section": "الذكاء الاصطناعي",
    "card": "متنبئ الصلاحية الذكي - توقع انتهاء الصلاحية",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 1,
+   "buttons": 20,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات والموردون ◂ الإدارة الم"
   },
   {
    "section": "الذكاء الاصطناعي",
    "card": "كشف الاحتيال الذكي",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 1,
+   "buttons": 21,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات والموردون ◂ الإدارة الم"
   },
   {
    "section": "الذكاء الاصطناعي",
    "card": "رؤى العملاء الذكية - تحليل سلوك العملاء",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 1,
+   "buttons": 19,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات والموردون ◂ الإدارة الم"
   },
   {
    "section": "الذكاء الاصطناعي",
-   "card": "توصيات اليوم - ما تحتاج تتصرف فيه الآن",
-   "clicked": false
-  },
-  {
-   "section": "الذكاء الاصطناعي",
-   "cards": 7,
-   "openedReal": 1
+   "cards": 6,
+   "badges": {
+    "ready": 8,
+    "partial": 0,
+    "soon": 2
+   },
+   "openedReal": 5
   },
   {
    "section": "مميزات إضافية",
@@ -316,32 +499,56 @@
   {
    "section": "مميزات إضافية",
    "card": "العمل دون إنترنت مع مزامنة البيانات",
-   "clicked": false
+   "badge": "جزئي",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 68,
+   "buttons": 70,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات والموردون ◂ الإدارة الم"
   },
   {
    "section": "مميزات إضافية",
    "card": "تنبيهات Telegram وWhatsApp",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 13,
+   "buttons": 23,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات والموردون ◂ الإدارة الم"
   },
   {
    "section": "مميزات إضافية",
    "card": "متابعة أسعار الشراء بين الموردين",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 1,
+   "buttons": 20,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات والموردون ◂ الإدارة الم"
   },
   {
    "section": "مميزات إضافية",
    "card": "إدارة المرتجعات والتالف",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 4,
+   "buttons": 20,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات والموردون ◂ الإدارة الم"
   },
   {
    "section": "مميزات إضافية",
-   "card": "تقارير مقارنة بين الفترات",
-   "clicked": false
-  },
-  {
-   "section": "مميزات إضافية",
-   "cards": 7,
-   "openedReal": 1
+   "cards": 6,
+   "badges": {
+    "ready": 5,
+    "partial": 2,
+    "soon": 4
+   },
+   "openedReal": 5
   },
   {
    "section": "النظام",
@@ -357,36 +564,65 @@
   {
    "section": "النظام",
    "card": "سجل العمليات (التدقيق)",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 3,
+   "buttons": 22,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات والموردون ◂ الإدارة الم"
   },
   {
    "section": "النظام",
    "card": "سجل الدخول والخروج ومحاولات الفشل",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 2,
+   "buttons": 19,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات والموردون ◂ الإدارة الم"
   },
   {
    "section": "النظام",
    "card": "سجل التغييرات (من غيّر ماذا)",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 1,
+   "buttons": 20,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات والموردون ◂ الإدارة الم"
   },
   {
    "section": "النظام",
    "card": "الفواتير الملغاة وأسبابها",
-   "clicked": false
+   "badge": "جاهز",
+   "how": "same-window",
+   "isSoon": false,
+   "inputs": 1,
+   "buttons": 20,
+   "title": "Digital Nerve",
+   "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات والموردون ◂ الإدارة الم"
   },
   {
    "section": "النظام",
-   "card": "الإعدادات والطابعة",
-   "clicked": false
-  },
-  {
-   "section": "النظام",
-   "cards": 7,
-   "openedReal": 1
+   "cards": 6,
+   "badges": {
+    "ready": 10,
+    "partial": 5,
+    "soon": 0
+   },
+   "openedReal": 5
   },
   {
    "section": "مساعدة",
    "cards": 0,
+   "badges": {
+    "ready": 0,
+    "partial": 0,
+    "soon": 0
+   },
    "openedReal": 0
   }
  ],
@@ -394,15 +630,58 @@
   {
    "text": "Your Pharmacy...",
    "y": 678,
-   "h": 16,
    "vh": 720,
    "w": 180,
    "overflow": "visible",
-   "size": "12px",
-   "parentOverflow": "visible"
+   "chain": [
+    {
+     "tag": "B",
+     "cls": "",
+     "x": 834,
+     "y": 678,
+     "w": 180,
+     "h": 16,
+     "ov": "visible",
+     "ws": "normal",
+     "to": "clip"
+    },
+    {
+     "tag": "DIV",
+     "cls": "sfoot",
+     "x": 824,
+     "y": 640,
+     "w": 200,
+     "h": 80,
+     "ov": "visible",
+     "ws": "normal",
+     "to": "clip"
+    },
+    {
+     "tag": "ASIDE",
+     "cls": "side",
+     "x": 824,
+     "y": 32,
+     "w": 200,
+     "h": 688,
+     "ov": "visible",
+     "ws": "normal",
+     "to": "clip"
+    },
+    {
+     "tag": "DIV",
+     "cls": "app sl",
+     "x": 0,
+     "y": 32,
+     "w": 1024,
+     "h": 688,
+     "ov": "visible",
+     "ws": "normal",
+     "to": "clip"
+    }
+   ]
   }
  ],
  "tax": [],
- "tried": 54,
- "opened": 9
+ "tried": 45,
+ "opened": 45
 }
