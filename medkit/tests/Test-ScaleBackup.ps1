@@ -161,6 +161,9 @@ FROM dbo.Numbers WHERE i <= $n;
     if ($built % 25 -eq 0 -or $n -gt 100000) { Say ("  built {0}/{1}: {2} ({3:N0} rows)" -f $built, $plan.Count, $t.name, $n) }
 }
 $swBuild.Stop()
+# The row generator is a helper, not a pharmacy table: drop it before the backup so
+# what gets measured is exactly the shape we asked for.
+[void](Invoke-SqlNonQuery -Provider $db -Query "DROP TABLE dbo.Numbers" -Timeout 600)
 $dbMB = [int](Get-SqlScalar -Provider $db -Query "SELECT SUM(size) * 8 / 1024 FROM sys.database_files")
 $report.build = [ordered]@{ tables = $built; rows = $shapeRows; seconds = [Math]::Round($swBuild.Elapsed.TotalSeconds, 1); databaseMB = $dbMB }
 Say ("built {0} tables in {1:N1}s, database {2:N0} MB" -f $built, $swBuild.Elapsed.TotalSeconds, $dbMB)
@@ -177,7 +180,7 @@ Say ("backup: {0:N0} MB in {1:N1}s" -f ($genBytes / 1MB), $swB.Elapsed.TotalSeco
 # --------------------------------------------------------------- run ---------
 $runOut = Join-Path $OutRoot 'medkit-out'
 if (Test-Path $runOut) { Remove-Item -LiteralPath $runOut -Recurse -Force }
-$drive = New-Object System.IO.DriveInfo((Get-Item -LiteralPath $OutRoot).PSDrive.Root)
+$drive = New-Object System.IO.DriveInfo([System.IO.Path]::GetPathRoot($OutRoot))
 $freeBefore = $drive.AvailableFreeSpace
 Say ''
 Say 'running MedKit.ps1 on it (disk and memory sampled every few seconds)'
