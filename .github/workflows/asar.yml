@@ -1,0 +1,69 @@
+name: asar
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: installer url
+        required: true
+      version:
+        description: version
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  a:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Download and install
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = "$env:RUNNER_TEMP\setup.exe"
+          Invoke-WebRequest -Uri '${{ inputs.url }}' -OutFile $setup -UseBasicParsing
+          $target = "$env:RUNNER_TEMP\dn-app"
+          $p = Start-Process -FilePath $setup -ArgumentList '/S', "/D=$target" -Wait -PassThru
+          "INFO | install exit=$($p.ExitCode)"
+
+      - name: Inspect asar
+        shell: pwsh
+        run: |
+
+          $target = "$env:RUNNER_TEMP\dn-app"
+          $res = Join-Path $target "resources"
+          Get-ChildItem $res -ErrorAction SilentlyContinue | Select-Object Name, Length
+          $asar = Join-Path $res "app.asar"
+          if (Test-Path $asar) { "INFO | asar found $((Get-Item $asar).Length) bytes" } else { "WARN | no app.asar" }
+          New-Item -ItemType Directory -Force -Path dump | Out-Null
+          Copy-Item $asar dump\app.asar -ErrorAction SilentlyContinue
+          $txt = [System.IO.File]::ReadAllText($asar, [System.Text.Encoding]::UTF8)
+          "LEN | $($txt.Length)"
+          function Show-Hits($pattern, $label, $n) {
+            $ms = [regex]::Matches($txt, $pattern)
+            "HITS | $label | $($ms.Count)"
+            $i = 0
+            foreach ($m in $ms) {
+              if ($i -ge $n) { break }
+              $s = [Math]::Max(0, $m.Index - 120)
+              $len = [Math]::Min(420, $txt.Length - $s)
+              "SNIP | $label | " + ($txt.Substring($s, $len) -replace "\s+", " ")
+              $i++
+            }
+          }
+          Show-Hits 'products\.push\(' 'products.push' 3
+          Show-Hits 'function prodDlg' 'prodDlg' 1
+          Show-Hits 'DB\.products\.push' 'DB.products.push' 3
+          Show-Hits 'newProduct|addProduct|prodSave' 'addprod' 3
+          Show-Hits 'function activeProds' 'activeProds' 1
+
+
+      - name: Upload artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dump
+          path: dump
+          if-no-files-found: warn
