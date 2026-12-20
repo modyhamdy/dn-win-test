@@ -1,0 +1,136 @@
+name: lic-machine
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: installer url
+        required: true
+      version:
+        description: version
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  m:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download and install
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = "$env:RUNNER_TEMP\setup.exe"
+          Invoke-WebRequest -Uri '${{ inputs.url }}' -OutFile $setup -UseBasicParsing
+          $target = "$env:RUNNER_TEMP\dn-app"
+          $p = Start-Process -FilePath $setup -ArgumentList '/S', "/D=$target" -Wait -PassThru
+          "INFO | install exit=$($p.ExitCode)"
+
+      - name: Read iid, change MachineGuid, read again
+        shell: pwsh
+        run: |
+          npm init -y | Out-Null
+          npm install playwright-core --no-audit --no-fund 2>&1 | Select-Object -Last 1
+          @'
+
+          const { chromium } = require("playwright-core");
+          const fs = require("fs");
+          const path = require("path");
+          const out = path.join(process.cwd(), "m");
+          fs.mkdirSync(out, { recursive: true });
+          const tag = process.argv[2] || "x";
+          (async () => {
+            const browser = await chromium.connectOverCDP("http://127.0.0.1:9222");
+            const ctx = browser.contexts()[0];
+            let page = ctx.pages().find(p => !p.url().startsWith("devtools://")) || ctx.pages()[0];
+            await page.waitForLoadState("domcontentloaded").catch(()=>{});
+            await page.waitForTimeout(7000);
+            const text = () => page.evaluate(() => (document.body.innerText||"").replace(/\s+/g," "));
+            const press = async (labels) => {
+              for (const L of labels) {
+                const b = page.locator('button:has-text("' + L + '")').first();
+                if (await b.count()) { try { await b.click({ timeout: 4000 }); return L; } catch(e){} }
+              }
+              return null;
+            };
+            for (let i=0;i<9;i++) {
+              const t = await text();
+              if (t.includes("اتفاقية الترخيص")) {
+                const cbs = page.locator('input[type=checkbox]');
+                for (let k=0;k<await cbs.count();k++){ try { if (!(await cbs.nth(k).isChecked())) await cbs.nth(k).click({force:true}); } catch(e){} }
+                await page.waitForTimeout(400); await press(["أوافق","موافق","متابعة"]); await page.waitForTimeout(4000); continue;
+              }
+              if (t.includes("إنشاء حساب المالك")) {
+                const ins = page.locator("input:not([type=checkbox])");
+                if (await ins.count() >= 4) { await ins.nth(0).fill("صيدلية الاختبار"); await ins.nth(1).fill("اختبار ويندوز"); await ins.nth(2).fill("owner"); await ins.nth(3).fill("Test12345"); }
+                await press(["ابدأ","Start"]); await page.waitForTimeout(7000); continue;
+              }
+              if (t.includes("مفتاح الاسترداد")) {
+                const cbs2 = page.locator('input[type=checkbox]');
+                for (let k=0;k<await cbs2.count();k++){ try { if (!(await cbs2.nth(k).isChecked())) await cbs2.nth(k).click({force:true}); } catch(e){} }
+                await page.waitForTimeout(300); await press(["متابعة","Continue"]); await page.waitForTimeout(4000); continue;
+              }
+              if (t.includes("تسجيل الدخول")) {
+                const ins2 = page.locator("input:not([type=checkbox])");
+                if (await ins2.count() >= 2) { await ins2.nth(0).fill("owner"); await ins2.nth(1).fill("Test12345"); }
+                try { await ins2.nth(1).press("Enter"); } catch(e) { await press(["دخول"]); }
+                await page.waitForTimeout(11000); continue;
+              }
+              break;
+            }
+            await page.evaluate(() => {
+              const els = Array.from(document.querySelectorAll("a,button,div,span,li"));
+              const c = els.filter(e => (e.textContent||"").trim() === "النظام");
+              if (c.length) c[c.length-1].click();
+            });
+            await page.waitForTimeout(2500);
+            await page.evaluate(() => {
+              const els = Array.from(document.querySelectorAll("a,button,div,span,li"));
+              const c = els.filter(e => (e.textContent||"").includes("الترخيص"));
+              if (c.length) { c[c.length-1].scrollIntoView({block:"center"}); c[c.length-1].click(); }
+            });
+            await page.waitForTimeout(3500);
+            const t2 = await text();
+            const ids = Array.from(new Set(t2.match(/DN-[A-Z0-9]{5}(-[A-Z0-9]{5}){3}/g) || []));
+            const i = t2.indexOf("معرّف التثبيت");
+            const line = i >= 0 ? t2.slice(i, i + 80) : null;
+            console.log("IID[" + tag + "]:", JSON.stringify(ids), "| line:", line);
+            fs.writeFileSync(path.join(out, "iid-" + tag + ".json"), JSON.stringify({ ids, line }, null, 1));
+            await page.screenshot({ path: path.join(out, "lic-" + tag + ".png") });
+            await browser.close();
+          })().catch(e => { console.error("ERR", String(e).slice(0,300)); process.exit(1); });
+
+          '@ | Out-File -FilePath iid.js -Encoding utf8
+
+          $target = "$env:RUNNER_TEMP\dn-app"
+          $exe = Get-ChildItem $target -Filter '*.exe' -File | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
+          "MACHINEGUID[before]: " + (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Cryptography' -Name MachineGuid).MachineGuid
+          $ij = "C:\ProgramData\DigitalNerve\data\install.json"
+          function Start-App {
+            Start-Process -FilePath $exe.FullName -ArgumentList '--remote-debugging-port=9222'
+            for ($i=0; $i -lt 60; $i++) { try { Invoke-WebRequest 'http://127.0.0.1:9222/json/version' -UseBasicParsing -TimeoutSec 2 | Out-Null; return $true } catch { Start-Sleep -Seconds 1 } }
+            return $false
+          }
+          function Stop-App { Get-Process | Where-Object { $_.ProcessName -like '*Digital*' } | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 3 }
+          Start-App | Out-Null
+          node iid.js before
+          Stop-App
+          "INSTALLJSON[before]: " + (Get-Content $ij -Raw -ErrorAction SilentlyContinue)
+          Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Cryptography' -Name MachineGuid -Value '3f2504e0-4f89-11d3-9a0c-0305e82c3301'
+          "MACHINEGUID[after]: " + (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Cryptography' -Name MachineGuid).MachineGuid
+          Remove-Item 'C:\ProgramData\DigitalNerve' -Recurse -Force -ErrorAction SilentlyContinue
+          Start-App | Out-Null
+          node iid.js after
+          Stop-App
+          "INSTALLJSON[after]: " + (Get-Content $ij -Raw -ErrorAction SilentlyContinue)
+
+
+      - name: Upload artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m
+          path: m
+          if-no-files-found: warn
