@@ -297,18 +297,28 @@ function Add-Status {
 function Save-Form {
     param($Form, [string]$Name)
     Set-Stage ('drawing ' + $Name)
-    try { $Form.Show() } catch { Write-Host ('show failed: ' + $_.Exception.Message) }
-    try { [void]$Form.Handle } catch { Write-Host ('handle failed: ' + $_.Exception.Message) }
+    # A CI runner has no interactive desktop: Form.Show() blocks forever there
+    # (measured: the render step hung until it was killed). Creating the control
+    # tree without showing it gives DrawToBitmap a real handle and still fires
+    # every Paint handler, which is all the screenshot needs.
+    try { $Form.CreateControl() } catch { Write-Host ('CreateControl failed: ' + $_.Exception.Message) }
+    try { $Form.PerformLayout() } catch { }
     [System.Windows.Forms.Application]::DoEvents()
-    Start-Sleep -Milliseconds 800
+    Start-Sleep -Milliseconds 400
     [System.Windows.Forms.Application]::DoEvents()
     $bmp = New-Object System.Drawing.Bitmap($Form.Width, $Form.Height)
     $Form.DrawToBitmap($bmp, (New-Object System.Drawing.Rectangle(0, 0, $Form.Width, $Form.Height)))
+    $ink = 0
+    for ($x = 0; $x -lt $bmp.Width; $x += 23) {
+        for ($y = 0; $y -lt $bmp.Height; $y += 23) {
+            $c = $bmp.GetPixel($x, $y)
+            if ($c.R -lt 246 -or $c.G -lt 246 -or $c.B -lt 246) { $ink++ }
+        }
+    }
     $path = Join-Path $OutDir $Name
     $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
     $bmp.Dispose()
-    $Form.Hide()
-    Write-Host "saved $path"
+    Write-Host ("saved {0}  drawn-samples={1}" -f $path, $ink)
 }
 
 # ------------------------------------------------------- screen: launcher
