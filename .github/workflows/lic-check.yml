@@ -1,0 +1,179 @@
+name: lic-check
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'رابط المثبت'
+        required: true
+      version:
+        description: 'رقم النسخة'
+        required: true
+      mode:
+        description: 'apply أو read'
+        required: false
+        default: 'apply'
+
+permissions:
+  contents: read
+
+jobs:
+  lic:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download and install
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = "$env:RUNNER_TEMP\setup.exe"
+          Invoke-WebRequest -Uri '${{ inputs.url }}' -OutFile $setup -UseBasicParsing
+          "INFO | نُزّل المثبت | $([math]::Round((Get-Item $setup).Length/1MB,1)) ميجا"
+          $target = "$env:RUNNER_TEMP\dn-app"
+          $p = Start-Process -FilePath $setup -ArgumentList '/S', "/D=$target" -Wait -PassThru
+          "INFO | تركيب صامت | exit=$($p.ExitCode)"
+          Get-ChildItem $target -Filter '*.exe' -File | ForEach-Object { "INFO | exe | $($_.Name) · $($_.VersionInfo.ProductVersion)" }
+
+      - name: Launch with devtools port
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $target = "$env:RUNNER_TEMP\dn-app"
+          $exe = Get-ChildItem $target -Filter '*.exe' -File | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
+          if (-not $exe) { throw "FAIL | مفيش exe" }
+          Start-Process -FilePath $exe.FullName -ArgumentList '--remote-debugging-port=9222'
+          $ok = $false
+          for ($i=0; $i -lt 60; $i++) { try { $r = Invoke-WebRequest 'http://127.0.0.1:9222/json/version' -UseBasicParsing -TimeoutSec 2; "INFO | devtools $($r.StatusCode)"; $ok = $true; break } catch { Start-Sleep -Seconds 1 } }
+          if (-not $ok) { throw "FAIL | مفيش ديباج" }
+
+      - name: License screen
+        shell: pwsh
+        env:
+          LIC_TOKEN: ${{ secrets.LIC_TOKEN }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          npm init -y | Out-Null
+          npm install playwright-core --no-audit --no-fund 2>&1 | Select-Object -Last 1
+          @'
+          const { chromium } = require("playwright-core");
+          const fs = require("fs");
+          const path = require("path");
+          const out = path.join(process.cwd(), "lic");
+          fs.mkdirSync(out, { recursive: true });
+          const TOKEN = process.env.LIC_TOKEN || "";
+          const MODE = process.env.MODE || "apply";
+          (async () => {
+            const browser = await chromium.connectOverCDP("http://127.0.0.1:9222");
+            const ctx = browser.contexts()[0];
+            let page = ctx.pages().find(p => !p.url().startsWith("devtools://")) || ctx.pages()[0];
+            await page.waitForLoadState("domcontentloaded").catch(()=>{});
+            await page.waitForTimeout(7000);
+            const text = () => page.evaluate(() => (document.body.innerText||"").replace(/\s+/g," "));
+            const shot = async (n) => { await page.screenshot({ path: path.join(out, n + ".png") }); console.log("shot", n); };
+            const press = async (labels) => {
+              for (const L of labels) {
+                const b = page.locator(`button:has-text("${L}")`).first();
+                if (await b.count()) { try { await b.click({ timeout: 4000 }); return L; } catch(e){} }
+              }
+              return null;
+            };
+            const clickText = (lab, exact) => page.evaluate(([l, ex]) => {
+              const els = Array.from(document.querySelectorAll('a,button,div,span,li,label'));
+              const cand = els.filter(e => { const t = (e.textContent||"").trim(); return ex ? t === l : t.includes(l); });
+              if (!cand.length) return false;
+              const el = cand[cand.length-1];
+              el.scrollIntoView({ block: "center" });
+              el.click();
+              return true;
+            }, [lab, exact]);
+            for (let i=0;i<8;i++) {
+              const t = await text();
+              const inputs = await page.locator("input").count();
+              console.log("iter", i, "inputs", inputs, "head:", t.slice(0,100));
+              if (t.includes("اتفاقية الترخيص")) {
+                const cbs = page.locator('input[type=checkbox]');
+                for (let k=0;k<await cbs.count();k++){ try { if (!(await cbs.nth(k).isChecked())) await cbs.nth(k).click({force:true}); } catch(e){} }
+                await page.waitForTimeout(500);
+                console.log("lic agree:", await press(["أوافق","موافق","متابعة"]));
+                await page.waitForTimeout(4000); continue;
+              }
+              if (t.includes("إنشاء حساب المالك")) {
+                const ins = page.locator("input:not([type=checkbox])");
+                if (await ins.count() >= 4) { await ins.nth(0).fill("صيدلية الاختبار"); await ins.nth(1).fill("اختبار ويندوز"); await ins.nth(2).fill("owner"); await ins.nth(3).fill("Test12345"); }
+                console.log("first-run:", await press(["ابدأ","Start"]));
+                await page.waitForTimeout(7000); continue;
+              }
+              if (t.includes("تسجيل الدخول")) {
+                const ins2 = page.locator("input:not([type=checkbox])");
+                if (await ins2.count() >= 2) { await ins2.nth(0).fill("owner"); await ins2.nth(1).fill("Test12345"); }
+                try { await ins2.nth(1).press("Enter"); } catch(e) { await press(["دخول"]); }
+                await page.waitForTimeout(12000); continue;
+              }
+              break;
+            }
+            await shot("00-main");
+            // open النظام then الترخيص
+            console.log("nav sys:", await clickText("النظام", true));
+            await page.waitForTimeout(2800);
+            console.log("open lic:", await clickText("الترخيص", false));
+            await page.waitForTimeout(3500);
+            await shot("01-license-screen");
+            const before = await page.evaluate(() => {
+              const t = (document.body.innerText||"");
+              const ids = t.match(/DN-[A-Z0-9]{2,}(-[A-Z0-9]{2,})+/g) || [];
+              const el = document.querySelector("#licid") || document.querySelector("[id*=lic][id*=id]");
+              const st = {};
+              for (const s of ["معرّف التثبيت","الحالة","الباقة","ينتهي"]) {
+                const i = t.indexOf(s);
+                st[s] = i >= 0 ? t.slice(i, i + 60).replace(/\s+/g," ") : null;
+              }
+              return { ids: Array.from(new Set(ids)).slice(0,5), inputVal: el ? (el.value || el.textContent || "") : null, st, ta: !!document.querySelector("#lictok") };
+            });
+            console.log("BEFORE:", JSON.stringify(before));
+            fs.writeFileSync(path.join(out, "before.json"), JSON.stringify(before, null, 1));
+            if (MODE === "apply") {
+              const filled = await page.evaluate((tk) => {
+                const ta = document.querySelector("#lictok");
+                if (!ta) return "no-textarea";
+                ta.focus();
+                ta.value = tk;
+                ta.dispatchEvent(new Event("input", { bubbles: true }));
+                ta.dispatchEvent(new Event("change", { bubbles: true }));
+                return "filled:" + ta.value.length;
+              }, TOKEN);
+              console.log("TOKEN FILL:", filled);
+              await shot("02-token-filled");
+              const clicked = await page.evaluate(() => {
+                try { if (typeof licApplyUI === "function") { licApplyUI(); return "licApplyUI()"; } } catch(e) { return "err:" + e.message; }
+                const b = Array.from(document.querySelectorAll("button,a,div,span")).find(e => (e.textContent||"").includes("تفعيل"));
+                if (b) { b.click(); return "click:" + (b.textContent||"").trim().slice(0,30); }
+                return "not-found";
+              });
+              console.log("APPLY:", clicked);
+              await page.waitForTimeout(6000);
+              await shot("03-after-apply");
+              const after = await page.evaluate(() => {
+                const t = (document.body.innerText||"");
+                const st = {};
+                for (const s of ["معرّف التثبيت","الحالة","الباقة","ينتهي","تم تفعيل","هذا الكود","خطأ","فشل"]) {
+                  const i = t.indexOf(s);
+                  st[s] = i >= 0 ? t.slice(i, i + 90).replace(/\s+/g," ") : null;
+                }
+                const toast = Array.from(document.querySelectorAll('[class*=toast],[role=status],[class*=notif]')).map(e => (e.textContent||"").trim()).filter(Boolean).slice(0,4);
+                return { st, toast };
+              });
+              console.log("AFTER:", JSON.stringify(after));
+              fs.writeFileSync(path.join(out, "after.json"), JSON.stringify(after, null, 1));
+            }
+            await browser.close();
+          })().catch(e => { console.error("ERR", e); process.exit(1); });
+          '@ | Out-File -FilePath lic.js -Encoding utf8
+          node lic.js
+
+      - name: Upload artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lic
+          path: lic
+          if-no-files-found: warn
