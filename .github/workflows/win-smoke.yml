@@ -1,0 +1,40 @@
+name: win-smoke
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: System info
+        shell: pwsh
+        run: |
+          [System.Environment]::OSVersion.VersionString
+          (Get-CimInstance Win32_OperatingSystem).Caption
+          "user: " + (whoami)
+          "pwsh: " + $PSVersionTable.PSVersion.ToString()
+          "runner: " + $env:RUNNER_NAME
+
+      - name: Desktop screenshot
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          $v = [System.Windows.Forms.SystemInformation]::VirtualScreen
+          "virtual screen: $($v.Width)x$($v.Height)"
+          $bmp = New-Object System.Drawing.Bitmap($v.Width, $v.Height)
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($v.Location, [System.Drawing.Point]::Empty, $v.Size)
+          $bmp.Save("$env:RUNNER_TEMP\desktop.png")
+          "png bytes: " + (Get-Item "$env:RUNNER_TEMP\desktop.png").Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-screenshot
+          path: ${{ runner.temp }}/desktop.png
