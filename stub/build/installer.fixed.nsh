@@ -17,9 +17,14 @@
 ; the two variables below are used by customInit/customInstall only. The uninstaller is compiled from the same
 ; include with BUILD_UNINSTALLER defined and no installer macro inserted, and electron-builder builds NSIS with
 ; warnings as errors (warning 6001 = a declared variable that is never used), so declare them for the installer only.
+!include "FileFunc.nsh"
 !ifndef BUILD_UNINSTALLER
 Var dnKeepDir
 Var dnKeepOk
+Var dnKeepNeed
+Var dnKeepWhy
+Var dnKeepFreeMB
+Var dnKeepSizeKB
 !endif
 !macro customInit
   ReadEnvStr $1 "ProgramData"
@@ -55,11 +60,27 @@ Var dnKeepOk
   ; wipes the folder. Fixed folder, not the installer's temp folder: an upgrade that is cancelled, crashes or
   ; loses power keeps the copy until the next run puts it back.
   StrCpy $dnKeepOk "0"
+  StrCpy $dnKeepNeed "0"
+  StrCpy $dnKeepWhy ""
   ReadEnvStr $dnKeepDir "ProgramData"
   StrCmp $dnKeepDir "" 0 +2
     StrCpy $dnKeepDir "C:\ProgramData"
   StrCpy $dnKeepDir "$dnKeepDir\DigitalNerve\upgrade-backup"
   IfFileExists "$INSTDIR\${APP_EXECUTABLE_FILENAME}" 0 dnkeep_saved
+    StrCpy $dnKeepNeed "1"
+    ; free space first, so a full disk is named instead of showing up as a copy failure
+    StrCpy $dnKeepFreeMB "0"
+    StrCpy $dnKeepSizeKB "0"
+    ${DriveSpace} "$INSTDIR" "/D=F /S=M" $dnKeepFreeMB
+    ${GetSize} "$INSTDIR" "/S=0K" $dnKeepSizeKB $R1 $R2
+    IntOp $R3 $dnKeepSizeKB / 1024
+    IntOp $R4 $R3 * 13
+    IntOp $R4 $R4 / 10
+    IntCmp $dnKeepFreeMB $R4 dnkeep_space_ok dnkeep_space_low dnkeep_space_ok
+    dnkeep_space_low:
+      StrCpy $dnKeepWhy "المساحة على القرص مش كافية (المطلوب حوالي $R4 ميجا، المتاح $dnKeepFreeMB ميجا)"
+      Goto dnkeep_saved
+    dnkeep_space_ok:
     CreateDirectory "$dnKeepDir"
     IfFileExists "$dnKeepDir\*.*" 0 dnkeep_fresh
       ; a previous upgrade did not finish: put its files back before taking a new copy
@@ -71,9 +92,19 @@ Var dnKeepOk
     ; same copy in list mode: exit 0 means nothing is left to copy, so the saved copy is complete
     nsExec::ExecToLog '"$SYSDIR\robocopy.exe" "$INSTDIR" "$dnKeepDir" /E /L /R:0 /W:0 /NFL /NDL /NJH /NJS /NP'
     Pop $R0
-    StrCmp $R0 "0" 0 dnkeep_saved
+    StrCmp $R0 "0" 0 dnkeep_copy_failed
       StrCpy $dnKeepOk "1"
+      Goto dnkeep_saved
+    dnkeep_copy_failed:
+      StrCpy $dnKeepWhy "تعذّر نسخ ملفات من مجلد البرنامج (صلاحية أو ملف مقفول — اقفل البرنامج وكل نوافذه وأعد المحاولة)"
   dnkeep_saved:
+  ; no saved copy and a previous install exists = the upgrade would wipe the folder. Stop instead.
+  StrCmp $dnKeepNeed "1" 0 dnkeep_gate_done
+  StrCmp $dnKeepOk "1" dnkeep_gate_done
+    MessageBox MB_OK|MB_ICONSTOP|MB_SETFOREGROUND "لم يبدأ التحديث.$\r$\n$\r$\nقبل استبدال ملفات البرنامج كان لازم نأخذ نسخة من مجلد البرنامج، ومقدرناش. لو كملنا، التحديث هيمسح أي ملف في مجلد البرنامج مش من ملفات البرنامج نفسها.$\r$\n$\r$\nالسبب: $dnKeepWhy.$\r$\n$\r$\nأي نسخة جزئية محفوظة في:$\r$\n$dnKeepDir$\r$\n(متتمسحش)$\r$\n$\r$\nفرّغ مساحة على قرص C، أو اقفل البرنامج، أو شغّل المثبت كمسؤول، وبعدها أعد المحاولة." /SD IDOK
+    SetErrorLevel 1
+    Quit
+  dnkeep_gate_done:
 !macroend
 !macro customInstall
   ReadEnvStr $1 "ProgramData"
