@@ -7,6 +7,16 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
+# A hidden window still paints itself when Windows asks it to, which is what
+# PrintWindow does; DrawToBitmap alone leaves the client area blank on a machine
+# with no interactive desktop.
+try {
+    Add-Type -Namespace MedKitShot -Name Win -MemberDefinition @'
+[System.Runtime.InteropServices.DllImport("user32.dll")]
+public static extern bool PrintWindow(IntPtr hwnd, IntPtr hdcBlt, uint nFlags);
+'@
+} catch { Write-Host ('PrintWindow unavailable: ' + $_.Exception.Message) }
+
 $Here = $PSScriptRoot
 foreach ($f in 'MedKit.Core.ps1', 'MedKit.Sql.ps1', 'MedKit.Gate.ps1', 'MedKit.Dn.ps1', 'MedKit.Report.ps1', 'MedKit.Env.ps1') {
     . (Join-Path $Here $f)
@@ -307,7 +317,17 @@ function Save-Form {
     Start-Sleep -Milliseconds 400
     [System.Windows.Forms.Application]::DoEvents()
     $bmp = New-Object System.Drawing.Bitmap($Form.Width, $Form.Height)
-    $Form.DrawToBitmap($bmp, (New-Object System.Drawing.Rectangle(0, 0, $Form.Width, $Form.Height)))
+    $shot = $false
+    try {
+        $hwnd = $Form.Handle
+        if ($hwnd -ne [IntPtr]::Zero) {
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $hdc = $g.GetHdc()
+            $shot = [MedKitShot.Win]::PrintWindow($hwnd, $hdc, 2)
+            $g.ReleaseHdc($hdc)
+            $g.Dispose()
+        }
+    } catch { Write-Host ('PrintWindow failed: ' + $_.Exception.Message) }
     $ink = 0
     for ($x = 0; $x -lt $bmp.Width; $x += 23) {
         for ($y = 0; $y -lt $bmp.Height; $y += 23) {
@@ -315,10 +335,22 @@ function Save-Form {
             if ($c.R -lt 246 -or $c.G -lt 246 -or $c.B -lt 246) { $ink++ }
         }
     }
+    if ($ink -lt 200) {
+        $bmp.Dispose()
+        $bmp = New-Object System.Drawing.Bitmap($Form.Width, $Form.Height)
+        $Form.DrawToBitmap($bmp, (New-Object System.Drawing.Rectangle(0, 0, $Form.Width, $Form.Height)))
+        $ink = 0
+        for ($x = 0; $x -lt $bmp.Width; $x += 23) {
+            for ($y = 0; $y -lt $bmp.Height; $y += 23) {
+                $c = $bmp.GetPixel($x, $y)
+                if ($c.R -lt 246 -or $c.G -lt 246 -or $c.B -lt 246) { $ink++ }
+            }
+        }
+    }
     $path = Join-Path $OutDir $Name
     $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
     $bmp.Dispose()
-    Write-Host ("saved {0}  drawn-samples={1}" -f $path, $ink)
+    Write-Host ("saved {0}  printwindow={1}  drawn-samples={2}" -f $path, $shot, $ink)
 }
 
 # ------------------------------------------------------- screen: launcher
