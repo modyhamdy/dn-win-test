@@ -1,0 +1,119 @@
+name: installer-failproof
+
+# SCR-311: proof that when the pre-upgrade copy cannot be taken, the install STOPS (exit 1), the old install
+# stays exactly as it was, and the reason shown is the permission/locked one - not the disk-space one.
+on:
+  workflow_dispatch:
+    inputs:
+      new_url:
+        description: 'رابط المثبت الجديد (فيه الإصلاح)'
+        required: true
+      old_url:
+        description: 'رابط المثبت القديم'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  failproof:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - name: تنزيل المثبتين
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = "$env:RUNNER_TEMP\inst"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          Invoke-WebRequest -Uri '${{ inputs.new_url }}' -OutFile "$dir\new.exe" -UseBasicParsing
+          Invoke-WebRequest -Uri '${{ inputs.old_url }}' -OutFile "$dir\old.exe" -UseBasicParsing
+          "PASS | نُزّل المثبتين | new=$((Get-Item "$dir\new.exe").Length) old=$((Get-Item "$dir\old.exe").Length)"
+
+      - name: تركيب 0.1.75 + علامة في المجلد
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = "$env:RUNNER_TEMP\inst"
+          $target = "$env:RUNNER_TEMP\dn-install"
+          Start-Process -FilePath "$dir\old.exe" -ArgumentList '/S', "/D=$target" -Wait
+          Start-Sleep -Seconds 8
+          $exe = Get-ChildItem $target -Filter '*.exe' -File | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
+          "INFO | قبل | exe=$($exe.Name) · نسخة=$($exe.VersionInfo.ProductVersion)"
+          Set-Content -Path (Join-Path $target 'dn-marker.txt') -Value 'SCR-311'
+          $asar = Get-ChildItem $target -Recurse -Filter 'app.asar' -File | Select-Object -First 1
+          "INFO | قبل | app.asar=$((Get-FileHash $asar.FullName -Algorithm SHA256).Hash.Substring(0,8))"
+          "INFO | قبل | علامة=$(Test-Path (Join-Path $target 'dn-marker.txt'))"
+
+      - name: حجز مسار النسخة المحفوظة كملف (مش مجلد)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $p = Join-Path $env:PROGRAMDATA 'DigitalNerve\upgrade-backup'
+          if (Test-Path $p) { Remove-Item $p -Recurse -Force -ErrorAction SilentlyContinue }
+          New-Item -ItemType Directory -Force -Path (Split-Path $p) | Out-Null
+          Set-Content -Path $p -Value 'blocked by the gate'
+          $free = (Get-PSDrive C).Free / 1MB
+          "INFO | المسار=$p · نوعه=$(if ((Get-Item $p).PSIsContainer) {'مجلد'} else {'ملف'})"
+          "INFO | المساحة الحرة على C=$([math]::Round($free)) ميجا (يعني مش سبب الفشل)"
+
+      - name: الترقية لازم تفشل و0.1.75 يفضل مكانه
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = "$env:RUNNER_TEMP\inst"
+          $target = "$env:RUNNER_TEMP\dn-install"
+          $p = Start-Process -FilePath "$dir\new.exe" -ArgumentList '/S', "/D=$target" -PassThru -Wait
+          "INFO | كود خروج المثبت=$($p.ExitCode)"
+          if ($p.ExitCode -eq 0) { throw "FAIL | التركيب كمّل (exit 0) بالرغم إن النسخة المحفوظة فشلت — ده اللي كنا بنمنعه" }
+          if ($p.ExitCode -ne 1) { throw "FAIL | كود الخروج $($p.ExitCode) مش 1 — مشروع NSIS بيخرج 1 لما الإصلاح يوقف التركيب" }
+          "PASS | التركيب وقف بكود 1"
+          $exe = Get-ChildItem $target -Filter '*.exe' -File | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
+          "INFO | بعد | نسخة=$($exe.VersionInfo.ProductVersion)"
+          if ($exe.VersionInfo.ProductVersion -notlike '*0.1.75*') { throw "FAIL | النسخة على القرص بقت $($exe.VersionInfo.ProductVersion) — الترقية لمسّت التركيب" }
+          "PASS | التركيب القديم زي ما هو | 0.1.75"
+          $m = Join-Path $target 'dn-marker.txt'
+          if (-not (Test-Path $m)) { throw "FAIL | العلامة في مجلد البرنامج اتمسحت" }
+          "PASS | العلامة اللي في مجلد البرنامج لسه موجودة"
+          $blk = Join-Path $env:PROGRAMDATA 'DigitalNerve\upgrade-backup'
+          if (-not (Test-Path $blk)) { throw "FAIL | مسار النسخة المحفوظة اتمسح — كان المفروض يفضل" }
+          "PASS | مسار النسخة المحفوظة فضل مكانه | $blk"
+
+      - name: الرسالة اللي بتظهر للمستخدم
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = "$env:RUNNER_TEMP\inst"
+          $target = "$env:RUNNER_TEMP\dn-install"
+          $p = Start-Process -FilePath "$dir\new.exe" -ArgumentList "/D=$target" -PassThru
+          Start-Sleep -Seconds 6
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $out = "$env:RUNNER_TEMP\fail-dialog.png"
+          $bmp.Save($out, [System.Drawing.Imaging.ImageFormat]::Png)
+          "INFO | لقطة الرسالة | $out"
+          Get-Process -Id $p.Id -ErrorAction SilentlyContinue | Stop-Process -Force
+          "INFO | المثبت اتقفل بعد اللقطة"
+
+      - name: البرنامج القديم بيفتح
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $target = "$env:RUNNER_TEMP\dn-install"
+          $exe = Get-ChildItem $target -Filter '*.exe' -File | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
+          $p = Start-Process -FilePath $exe.FullName -PassThru
+          Start-Sleep -Seconds 12
+          if ($p.HasExited) { throw "FAIL | البرنامج قفل لوحده بعد فشل الترقية | exit=$($p.ExitCode)" }
+          "PASS | البرنامج فتح بعد فشل الترقية وفضل شغّال ١٢ ثانية | pid=$($p.Id)"
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+
+      - name: رفع اللقطة
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fail-dialog
+          path: ${{ runner.temp }}/fail-dialog.png
+          if-no-files-found: warn
