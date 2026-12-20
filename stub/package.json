@@ -1,0 +1,33 @@
+{
+  "name": "digital-nerve",
+  "version": "0.1.76",
+  "description": "Digital Nerve installer harness (SCR-311 measurement)",
+  "main": "app/main.js",
+  "author": "Digital Nerve for Pharmacy Management and Marketing",
+  "license": "UNLICENSED",
+  "build": {
+    "appId": "com.pharmacy.manager",
+    "productName": "Digital Nerve",
+    "files": [
+      "app/**/*"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": true,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": false,
+      "deleteAppDataOnUninstall": false,
+      "include": "build/installer.nsh"
+    },
+    "asar": true
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  }
+}
