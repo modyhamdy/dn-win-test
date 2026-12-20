@@ -29,6 +29,8 @@ param(
     [switch]$ScanDevice,
     [switch]$NoGui,
     [switch]$KeepDatabase,
+    [string[]]$SkipTable = @(),
+    [int]$SkipTablesOverRows = 0,
     [switch]$Force
 )
 
@@ -213,6 +215,7 @@ function Invoke-MedKit {
         [string]$InputPath, [string]$OutDir, [string]$Fixture,
         [string]$SqlInstance, [string]$SqlUser, [string]$SqlPassword,
         [switch]$Simulate, [switch]$FilesOnly, [switch]$NoGui, [switch]$KeepDatabase,
+        [string[]]$SkipTable = @(), [int]$SkipTablesOverRows = 0,
         [switch]$Force
     )
 
@@ -228,6 +231,7 @@ function Invoke-MedKit {
         OutRoot = ''
         GateResults = @(); GateVerdict = ''; Gate = $null; ImportWritten = $false; ImportNote = ''
         EngineKind = ''; EngineAccess = ''; SqlcmdFound = $false; SqlcmdPath = ''; EngineInventory = @()
+        SkippedTables = @()
     }
 
     if ($Simulate) { $ctx.Mode = 'simulate' }
@@ -370,9 +374,28 @@ function Invoke-MedKit {
             $index = New-Object System.Collections.ArrayList
             $total = 0
             $n = 0
+            $skipped = New-Object System.Collections.ArrayList
             foreach ($t in $tables) {
                 $n++
-                try { Write-Progress -Activity 'Exporting tables' -Status $t.Name -PercentComplete ([int](100 * $n / [Math]::Max(1, $tables.Count))) } catch { }
+                # The biggest table is 83% of the pharmacy's rows; a screen that sits
+                # still on it looks broken. Every table announces itself before it starts.
+                Write-Log ("[{0}/{1}] {2}" -f $n, $tables.Count, $t.Name)
+                try { Write-Progress -Activity 'Exporting tables' -Status ("{0}/{1} {2}" -f $n, $tables.Count, $t.Name) -PercentComplete ([int](100 * $n / [Math]::Max(1, $tables.Count))) } catch { }
+
+                $skipReason = ''
+                if ($SkipTable -contains $t.Name) { $skipReason = 'مستثنى بطلب من المستخدم (SkipTable)' }
+                elseif ($SkipTablesOverRows -gt 0) {
+                    try {
+                        $rowCount = [int64](Get-SqlScalar -Provider $provider -Query ("SELECT COUNT_BIG(*) FROM [$($t.Schema)].[$($t.Name)]") -Timeout 600)
+                        if ($rowCount -gt $SkipTablesOverRows) { $skipReason = ("أكبر من الحد ({0:N0} صف > {1:N0})" -f $rowCount, $SkipTablesOverRows) }
+                    } catch { }
+                }
+                if ($skipReason) {
+                    [void]$skipped.Add([pscustomobject]@{ Table = $t.Name; Reason = $skipReason })
+                    Write-Log ("  SKIPPED {0}: {1}" -f $t.Name, $skipReason) 'WARN'
+                    [void]$ctx.Warnings.Add("الجدول $($t.Name) اتستثنى من التصدير: $skipReason")
+                    continue
+                }
                 $cols = @(Get-ProviderColumns -Provider $provider -Schema $t.Schema -Table $t.Name)
                 $domain = Resolve-TableDomain -TableName $t.Name -Columns $cols
                 $folder = Join-Path $OutDir $domain.Folder
@@ -412,6 +435,7 @@ function Invoke-MedKit {
             try { Write-Progress -Activity 'Exporting tables' -Completed } catch { }
 
             $ctx.Tables = $tables
+            $ctx.SkippedTables = @($skipped)
             $ctx.TotalRows = $total
             $ctx.TableIndex = @($index)
             $ctx.DomainSummary = @(Get-DomainSummary -TableIndex $index)
@@ -529,7 +553,7 @@ if ($DnDiag) {
 try {
     Invoke-MedKit -InputPath $InputPath -OutDir $OutDir -Fixture $Fixture `
         -SqlInstance $SqlInstance -SqlUser $SqlUser -SqlPassword $SqlPassword `
-        -Simulate:$Simulate -FilesOnly:$FilesOnly -NoGui:$NoGui -KeepDatabase:$KeepDatabase -Force:$Force | Out-Null
+        -Simulate:$Simulate -FilesOnly:$FilesOnly -NoGui:$NoGui -KeepDatabase:$KeepDatabase -SkipTable $SkipTable -SkipTablesOverRows $SkipTablesOverRows -Force:$Force | Out-Null
     exit 0
 } catch {
     Write-Host ''

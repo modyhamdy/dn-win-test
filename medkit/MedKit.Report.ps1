@@ -28,6 +28,7 @@ function Write-Manifest {
         }
         domains = @($Context.DomainSummary)
         tables = @($Context.TableIndex)
+        skippedTables = @($Context.SkippedTables | ForEach-Object { [pscustomobject]@{ table = $_.Table; reason = $_.Reason } })
         fixes = @($Context.Fixes)
         warnings = @($Context.Warnings)
         arabic = [pscustomobject]@{ strategy = $Context.ArabicStrategy; columns = @($Context.ArabicColumns) }

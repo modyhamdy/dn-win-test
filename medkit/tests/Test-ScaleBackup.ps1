@@ -242,6 +242,46 @@ if (Test-Path $manifestPath) {
     foreach ($m in @($mismatch | Select-Object -First 5)) { Say ("     " + $m) }
 }
 
+# ------------------------------------------- second run: without the biggest --
+# The biggest table is 83% of the rows. The owner needs both numbers to decide
+# whether to wait: the whole backup, and the same backup with that table left out.
+$bigName = $plan[0].name
+$runOut2 = Join-Path $OutRoot 'medkit-out-skip'
+if (Test-Path $runOut2) { Remove-Item -LiteralPath $runOut2 -Recurse -Force }
+Say ''
+Say ("running MedKit.ps1 again with -SkipTable {0}" -f $bigName)
+$sw2 = [System.Diagnostics.Stopwatch]::StartNew()
+$p2 = Start-Process -FilePath 'powershell.exe' `
+    -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $root 'MedKit.ps1'),
+                    '-InputPath', $gen, '-OutDir', $runOut2, '-NoGui', '-Force', '-SkipTable', $bigName) `
+    -PassThru -NoNewWindow
+$peakMem2 = 0
+while (-not $p2.HasExited) {
+    Start-Sleep -Seconds $SampleEverySeconds
+    try { $m2 = (Get-Process -Id $p2.Id -ErrorAction Stop).WorkingSet64; if ($m2 -gt $peakMem2) { $peakMem2 = $m2 } } catch { }
+}
+$p2.WaitForExit()
+$sw2.Stop()
+Say ("  exit={0} total={1:N1}s peak memory={2:N0} MB" -f $p2.ExitCode, $sw2.Elapsed.TotalSeconds, ($peakMem2 / 1MB))
+$mj2Path = Join-Path $runOut2 'manifest.json'
+if (Test-Path $mj2Path) {
+    $mj2 = ([System.IO.File]::ReadAllText($mj2Path, [System.Text.Encoding]::UTF8)) | ConvertFrom-Json
+    $csvs2 = @(Get-ChildItem -LiteralPath $runOut2 -Recurse -File -Filter '*.csv')
+    $bytes2 = 0; foreach ($c in $csvs2) { $bytes2 += $c.Length }
+    $report.runWithoutBiggest = [ordered]@{
+        skippedTable = $bigName; exitCode = $p2.ExitCode
+        totalSeconds = [Math]::Round($sw2.Elapsed.TotalSeconds, 1)
+        tables = [int]$mj2.counts.tables; rows = [int]$mj2.counts.rows
+        csvFiles = $csvs2.Count; csvBytes = $bytes2
+        skipped = @($mj2.skippedTables | ForEach-Object { [pscustomobject]@{ table = $_.table; reason = $_.reason } })
+        peakMemoryMB = [Math]::Round($peakMem2 / 1MB, 1)
+    }
+    Say ("  tables {0}, rows {1:N0}, csv {2} files {3:N0} MB" -f $mj2.counts.tables, $mj2.counts.rows, $csvs2.Count, ($bytes2 / 1MB))
+    foreach ($sk in @($mj2.skippedTables)) { Say ("  manifest says skipped: {0} ({1})" -f $sk.table, $sk.reason) }
+} else {
+    $report.runWithoutBiggest = [ordered]@{ skippedTable = $bigName; exitCode = $p2.ExitCode; totalSeconds = [Math]::Round($sw2.Elapsed.TotalSeconds, 1); manifestMissing = $true }
+}
+
 # --------------------------------------------------------------- arabic ------
 if ($manifestPath) {
     $mjA = ([System.IO.File]::ReadAllText($manifestPath, [System.Text.Encoding]::UTF8)) | ConvertFrom-Json
@@ -308,6 +348,9 @@ Say ("rows        : {0:N0}" -f $report.output.rows)
 Say ("biggest     : {0} = {1:N0} rows" -f $report.output.biggestTable.table, $report.output.biggestTable.rows)
 Say ("csv         : {0} files, {1:N0} MB" -f $report.output.csvFiles, ($report.output.csvBytes / 1MB))
 Say ("peak        : memory {0:N0} MB, disk {1:N0} MB" -f $report.resources.peakPowerShellMB, $report.resources.peakDiskUsedMB)
+if ($report.runWithoutBiggest) {
+    Say ("without {0,-16}: {1:N1}s, {2} tables, {3:N0} rows, csv {4:N0} MB" -f $report.runWithoutBiggest.skippedTable, $report.runWithoutBiggest.totalSeconds, $report.runWithoutBiggest.tables, $report.runWithoutBiggest.rows, ($report.runWithoutBiggest.csvBytes / 1MB))
+}
 Say ("arabic      : {0}/{1} identical" -f $report.arabic.matched, $report.arabic.checked)
 Say ("verdict     : {0}" -f $report.verdict)
 Say ("summary     : {0}" -f $summary)
