@@ -1,0 +1,2965 @@
+[
+ {
+  "name": "Item_Daily_Stock",
+  "rows": 6196229,
+  "columns": [
+   "ids_day",
+   "ids_sto_id",
+   "ids_itm_id",
+   "ids_qty",
+   "ids_sellPrice",
+   "ids_taxPrice",
+   "ids_purchasePrice",
+   "ids_insertTime"
+  ]
+ },
+ {
+  "name": "watch_qty_chng",
+  "rows": 215694,
+  "columns": [
+   "id",
+   "c_id",
+   "itm_id",
+   "sto_id",
+   "old_qty",
+   "new_qty",
+   "prog_nm",
+   "pc_nm"
+  ]
+ },
+ {
+  "name": "F_Auto_Doc_d",
+  "rows": 181679,
+  "columns": [
+   "fad_id",
+   "fad_fah_id",
+   "fad_group_id",
+   "fad_value",
+   "fad_D_Account_id",
+   "fad_D_Account_name",
+   "fad_D_object",
+   "fad_D_object_id"
+  ]
+ },
+ {
+  "name": "sales_trans_d",
+  "rows": 140109,
+  "columns": [
+   "std_id",
+   "sth_id",
+   "itm_id",
+   "c_id",
+   "exp_date",
+   "qnty",
+   "itm_unit",
+   "itm_sell"
+  ]
+ },
+ {
+  "name": "F_Auto_Doc_h",
+  "rows": 97508,
+  "columns": [
+   "fah_id",
+   "fah_type",
+   "fah_sto_id",
+   "fah_form_text",
+   "fah_form_name",
+   "fah_form_id",
+   "fah_form_notes",
+   "fah_ePlus_version"
+  ]
+ },
+ {
+  "name": "Item_Catalog",
+  "rows": 67856,
+  "columns": [
+   "itm_id",
+   "itm_code",
+   "itm_code2",
+   "itm_int_code",
+   "itm_usr_code",
+   "itm_name_ar",
+   "itm_name_en",
+   "com_id"
+  ]
+ },
+ {
+  "name": "sales_trans_payment",
+  "rows": 57615,
+  "columns": [
+   "stp_sto_id",
+   "stp_sth_id",
+   "stp_pt_id",
+   "stp_fcs_id",
+   "stp_value",
+   "stp_version",
+   "stp_pc_name",
+   "stp_insert_uid"
+  ]
+ },
+ {
+  "name": "sales_trans_h",
+  "rows": 57460,
+  "columns": [
+   "sth_id",
+   "sto_id",
+   "cust_id",
+   "bill_typ",
+   "no_of_items",
+   "no_of_items_exc",
+   "total_bill",
+   "total_bill_after_disc"
+  ]
+ },
+ {
+  "name": "F_Transaction_Header",
+  "rows": 51001,
+  "columns": [
+   "fh_id",
+   "fh_trans_type",
+   "fh_trans_type2",
+   "fh_code",
+   "fh_value",
+   "fh_from_type",
+   "fh_from_id",
+   "fh_to_type"
+  ]
+ },
+ {
+  "name": "DBCheckerLog",
+  "rows": 47903,
+  "columns": [
+   "dbc_id",
+   "dbc_type",
+   "dbc_title",
+   "dbc_description",
+   "dbc_time"
+  ]
+ },
+ {
+  "name": "Item_Vendor",
+  "rows": 44750,
+  "columns": [
+   "itm_ven_id",
+   "itm_id",
+   "ven_id",
+   "itm_ven_code",
+   "itm_pharm_price",
+   "itm_tax",
+   "itm_sell_price",
+   "itm_disc1"
+  ]
+ },
+ {
+  "name": "repl_srvc_log",
+  "rows": 38597,
+  "columns": [
+   "rsl_id",
+   "rsl_time",
+   "rsl_type",
+   "rsl_title",
+   "rsl_msg",
+   "rsl_params",
+   "rsl_sql"
+  ]
+ },
+ {
+  "name": "pur_trans_d",
+  "rows": 38099,
+  "columns": [
+   "ptd_id",
+   "pth_id",
+   "itm_id",
+   "c_id",
+   "exp_date",
+   "qnty",
+   "bonus",
+   "itm_sell"
+  ]
+ },
+ {
+  "name": "Item_Objects",
+  "rows": 35361,
+  "columns": [
+   "io_id",
+   "io_itm_id",
+   "io_itm_int",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid",
+   "sec_update_date"
+  ]
+ },
+ {
+  "name": "Item_Vendor_history",
+  "rows": 33480,
+  "columns": [
+   "itm_ven_histo_id",
+   "itm_id",
+   "ven_id",
+   "itm_pharm_price",
+   "itm_tax",
+   "itm_sell_price",
+   "itm_pricing_date",
+   "itm_disc1"
+  ]
+ },
+ {
+  "name": "Item_Class_Store",
+  "rows": 23381,
+  "columns": [
+   "c_id",
+   "itm_id",
+   "sto_id",
+   "ven_id",
+   "itm_qty",
+   "pharm_price",
+   "sell_price",
+   "sell_tax"
+  ]
+ },
+ {
+  "name": "Item_Class",
+  "rows": 22911,
+  "columns": [
+   "c_id",
+   "itm_id",
+   "stock_id",
+   "ven_id",
+   "itm_qty",
+   "itm_batch_no",
+   "itm_expiry_date",
+   "Pur_bill_id"
+  ]
+ },
+ {
+  "name": "Inventory_d",
+  "rows": 19967,
+  "columns": [
+   "invd_id",
+   "invd_inv_id",
+   "invd_itm_id",
+   "invd_c_id",
+   "invd_itm_unit",
+   "invd_old_qty",
+   "invd_new_qty",
+   "invd_old_exp_date"
+  ]
+ },
+ {
+  "name": "Vendors_Catalogs",
+  "rows": 11599,
+  "columns": [
+   "vc_code",
+   "vc_pharm_price",
+   "vc_tax",
+   "vc_sell_price",
+   "vc_com_id",
+   "vc_company",
+   "vc_item_name",
+   "sec_insert_uid"
+  ]
+ },
+ {
+  "name": "scripts",
+  "rows": 10964,
+  "columns": [
+   "sc_id",
+   "sc_user",
+   "sc_text",
+   "sc_type",
+   "sc_error",
+   "sc_note",
+   "sec_insert_date"
+  ]
+ },
+ {
+  "name": "item_changes_150104_1517",
+  "rows": 8655,
+  "columns": [
+   "ich_id",
+   "ich_itm_id",
+   "ich_type",
+   "ich_sell_price_old",
+   "ich_pharm_price_old",
+   "ich_tax_price_old",
+   "ich_small_unit_old",
+   "ich_mid_unit_old"
+  ]
+ },
+ {
+  "name": "pur_trans_h",
+  "rows": 8200,
+  "columns": [
+   "pth_id",
+   "sto_id",
+   "ven_id",
+   "pur_ord_id",
+   "pur_typ",
+   "no_of_items",
+   "total_bill",
+   "total_dis_per"
+  ]
+ },
+ {
+  "name": "sales_visa_info",
+  "rows": 7899,
+  "columns": [
+   "svi_id",
+   "sth_id",
+   "cust_id",
+   "exp_date",
+   "visa_bank_id",
+   "visa_name",
+   "visa_value",
+   "fh_id"
+  ]
+ },
+ {
+  "name": "Item_Changes",
+  "rows": 7281,
+  "columns": [
+   "ich_id",
+   "ich_itm_id",
+   "ich_type",
+   "ich_sell_price_old",
+   "ich_pharm_price_old",
+   "ich_tax_price_old",
+   "ich_small_unit_old",
+   "ich_mid_unit_old"
+  ]
+ },
+ {
+  "name": "F_Transaction_Bills",
+  "rows": 6477,
+  "columns": [
+   "ftb_id",
+   "ftb_fh_id",
+   "ftb_pth_id",
+   "ftb_value",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid",
+   "sec_update_date"
+  ]
+ },
+ {
+  "name": "sales_trans_d_del",
+  "rows": 5090,
+  "columns": [
+   "std_id",
+   "sth_id",
+   "itm_id",
+   "c_id",
+   "exp_date",
+   "qnty",
+   "itm_unit",
+   "itm_sell"
+  ]
+ },
+ {
+  "name": "sales_return_payment",
+  "rows": 4758,
+  "columns": [
+   "srp_sto_id",
+   "srp_sr_id",
+   "srp_sr_type",
+   "srp_pt_id",
+   "srp_fcs_id",
+   "srp_value",
+   "srp_version",
+   "srp_pc_name"
+  ]
+ },
+ {
+  "name": "log_users",
+  "rows": 4387,
+  "columns": [
+   "lg_id",
+   "lg_usr_id",
+   "lg_begin_tm",
+   "lg_close_tm",
+   "computer_nm",
+   "f_cash_store_id",
+   "prog_ver"
+  ]
+ },
+ {
+  "name": "sales_return",
+  "rows": 3803,
+  "columns": [
+   "sr_id",
+   "sth_id",
+   "returned_items_no",
+   "returned_items_value",
+   "new_items_no",
+   "new_items_value",
+   "sec_insert_uid",
+   "sec_insert_date"
+  ]
+ },
+ {
+  "name": "sales_deliv_info",
+  "rows": 3537,
+  "columns": [
+   "sdi_id",
+   "sth_id",
+   "cust_id",
+   "address",
+   "tel",
+   "contact",
+   "deliv_emp_id",
+   "temp_col1"
+  ]
+ },
+ {
+  "name": "Emp_Time_Sheet",
+  "rows": 2981,
+  "columns": [
+   "ets_id",
+   "emp_id",
+   "ets_arrive_time",
+   "ets_leave_time",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid",
+   "sec_update_date"
+  ]
+ },
+ {
+  "name": "User_Controls",
+  "rows": 2701,
+  "columns": [
+   "c_usr_id",
+   "c_id",
+   "c_order_id",
+   "c_text_ar",
+   "c_text_en",
+   "c_name",
+   "c_desc_ar",
+   "c_desc_en"
+  ]
+ },
+ {
+  "name": "Customer",
+  "rows": 2316,
+  "columns": [
+   "cust_id",
+   "cust_code",
+   "cust_name_ar",
+   "cust_name_en",
+   "cust_birth_date",
+   "cust_gender",
+   "cust_job",
+   "cust_mobile"
+  ]
+ },
+ {
+  "name": "Customer_Delivery",
+  "rows": 2289,
+  "columns": [
+   "cd_cust_id",
+   "cd_id",
+   "cd_contact_person",
+   "cd_tel",
+   "cd_address",
+   "cd_notes",
+   "sec_insert_uid",
+   "sec_insert_date"
+  ]
+ },
+ {
+  "name": "sales_trans_h_del",
+  "rows": 1487,
+  "columns": [
+   "sth_id",
+   "sto_id",
+   "cust_id",
+   "bill_typ",
+   "no_of_items",
+   "no_of_items_exc",
+   "total_bill",
+   "total_bill_after_disc"
+  ]
+ },
+ {
+  "name": "sales_not_exist_modified",
+  "rows": 1347,
+  "columns": [
+   "sth_id",
+   "std_id",
+   "itm_id",
+   "c_id",
+   "exp_date",
+   "qnty",
+   "itm_unit",
+   "itm_sell"
+  ]
+ },
+ {
+  "name": "Inventory_h",
+  "rows": 1330,
+  "columns": [
+   "inv_id",
+   "inv_sto_id",
+   "inv_begin_time",
+   "inv_no_items",
+   "inv_flag",
+   "inv_notes",
+   "sec_insert_uid",
+   "sec_insert_date"
+  ]
+ },
+ {
+  "name": "Shortage",
+  "rows": 1245,
+  "columns": [
+   "str_id",
+   "str_type",
+   "str_itm_id",
+   "str_general",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid",
+   "sec_update_date"
+  ]
+ },
+ {
+  "name": "Item_Quantity_Changes",
+  "rows": 1240,
+  "columns": [
+   "iqc_id",
+   "iqc_itm_id",
+   "iqc_store_id",
+   "iqc_c_id",
+   "iqc_old_quantity",
+   "iqc_new_quantity",
+   "iqc_expiry",
+   "iqc_pharm_price"
+  ]
+ },
+ {
+  "name": "Shift_Changes",
+  "rows": 1108,
+  "columns": [
+   "sc_id",
+   "sc_cashier_id",
+   "sc_shift_start_time",
+   "sc_start_cash",
+   "sc_start_post_pay",
+   "sc_start_credit",
+   "sc_curr_cash",
+   "sc_curr_post_pay"
+  ]
+ },
+ {
+  "name": "Shift_Changes_d",
+  "rows": 1108,
+  "columns": [
+   "scd_sto_id",
+   "scd_fcs_id",
+   "scd_sc_id",
+   "scd_start",
+   "scd_end",
+   "scd_d_startBalance",
+   "scd_d_sales",
+   "scd_d_salesfromreturn"
+  ]
+ },
+ {
+  "name": "Company",
+  "rows": 945,
+  "columns": [
+   "com_id",
+   "com_code",
+   "com_name_ar",
+   "com_name_en",
+   "com_tel",
+   "com_address",
+   "com_usr_code",
+   "com_active"
+  ]
+ },
+ {
+  "name": "Store_Trans",
+  "rows": 622,
+  "columns": [
+   "st_id",
+   "st_from_store",
+   "st_to_store",
+   "st_itm_id",
+   "st_c_id",
+   "st_itm_quantity",
+   "st_itm_expiry",
+   "sec_insert_uid"
+  ]
+ },
+ {
+  "name": "Item_Expire_Change",
+  "rows": 559,
+  "columns": [
+   "iec_id",
+   "iec_sto_id",
+   "iec_itm_id",
+   "iec_c_id",
+   "iec_old_expire",
+   "iec_new_expire",
+   "iec_old_qty",
+   "iec_new_qty"
+  ]
+ },
+ {
+  "name": "VersionUpdates",
+  "rows": 452,
+  "columns": [
+   "vu_id",
+   "vu_version",
+   "vu_date",
+   "vu_support"
+  ]
+ },
+ {
+  "name": "Customer_Visa",
+  "rows": 421,
+  "columns": [
+   "cv_cust_id",
+   "cv_id",
+   "cv_name",
+   "cv_bank_id",
+   "cv_number",
+   "cv_expire",
+   "cv_active",
+   "sec_insert_uid"
+  ]
+ },
+ {
+  "name": "cities",
+  "rows": 396,
+  "columns": [
+   "id",
+   "governorate_id",
+   "city_name_ar",
+   "city_name_en"
+  ]
+ },
+ {
+  "name": "Item_back_d",
+  "rows": 318,
+  "columns": [
+   "ibd_id",
+   "ibd_ibh_id",
+   "ibd_s_id",
+   "ibd_itm_id",
+   "ibd_c_id",
+   "ibd_qty",
+   "ibd_exp_date",
+   "ibd_pharm_price"
+  ]
+ },
+ {
+  "name": "Controls",
+  "rows": 313,
+  "columns": [
+   "c_id",
+   "c_order_id",
+   "c_text_ar",
+   "c_text_en",
+   "c_name",
+   "c_desc_ar",
+   "c_desc_en",
+   "c_form"
+  ]
+ },
+ {
+  "name": "Item_Formats",
+  "rows": 234,
+  "columns": [
+   "itf_id",
+   "itf_code",
+   "itf_name_ar",
+   "itf_name_en",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid",
+   "sec_update_date"
+  ]
+ },
+ {
+  "name": "Scientific_Groups",
+  "rows": 229,
+  "columns": [
+   "sg_id",
+   "sg_code",
+   "sg_name_ar",
+   "sg_name_en",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid",
+   "sec_update_date"
+  ]
+ },
+ {
+  "name": "manifest",
+  "rows": 221,
+  "columns": [
+   "\"Table\"",
+   "\"CsvRows\"",
+   "\"SourceRows\"",
+   "\"Match\"",
+   "\"Files\"",
+   "\"Bytes\"",
+   "\"MissingColumns\"",
+   "\"ExcludedColumns\""
+  ]
+ },
+ {
+  "name": "F_Account_Chart",
+  "rows": 190,
+  "columns": [
+   "ac_id",
+   "ac_code",
+   "ac_name_ar",
+   "ac_name_en",
+   "ac_parent",
+   "ac_order",
+   "sec_insert_uid",
+   "sec_insert_date"
+  ]
+ },
+ {
+  "name": "F_Transaction_Header_Ext",
+  "rows": 180,
+  "columns": [
+   "fhe_id",
+   "fh_id",
+   "fhe_paper_type",
+   "fhe_paper_name",
+   "fhe_paper_number",
+   "fhe_paper_create_date",
+   "fhe_paper_valid_date",
+   "fhe_paper_get_date"
+  ]
+ },
+ {
+  "name": "Vendor",
+  "rows": 179,
+  "columns": [
+   "ven_id",
+   "ven_code",
+   "ven_name_ar",
+   "ven_name_en",
+   "ven_tel",
+   "ven_address",
+   "ven_mgr_name",
+   "ven_b2b_name"
+  ]
+ },
+ {
+  "name": "pur_trans_d_del",
+  "rows": 170,
+  "columns": [
+   "ptd_id",
+   "pth_id",
+   "itm_id",
+   "c_id",
+   "exp_date",
+   "qnty",
+   "bonus",
+   "itm_sell"
+  ]
+ },
+ {
+  "name": "Groups",
+  "rows": 151,
+  "columns": [
+   "g_id",
+   "g_code",
+   "g_name_ar",
+   "g_name_en",
+   "g_parent",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid"
+  ]
+ },
+ {
+  "name": "Stock_Open_d",
+  "rows": 106,
+  "columns": [
+   "so_id",
+   "itm_id",
+   "c_id",
+   "itm_qty",
+   "itm_expiry_date",
+   "pharm_price",
+   "sell_price",
+   "sell_tax"
+  ]
+ },
+ {
+  "name": "Stock_Value_Change",
+  "rows": 105,
+  "columns": [
+   "svc_id",
+   "svc_sto_id",
+   "svc_itm_id",
+   "svc_c_id",
+   "svc_old_pharm_price",
+   "svc_old_tax_price",
+   "svc_new_pharm_price",
+   "svc_new_tax_price"
+  ]
+ },
+ {
+  "name": "Stock_Open",
+  "rows": 102,
+  "columns": [
+   "so_id",
+   "so_code",
+   "so_sto_id",
+   "so_notes",
+   "so_num_of_itms",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid"
+  ]
+ },
+ {
+  "name": "barCode_template_Exten",
+  "rows": 84,
+  "columns": [
+   "te_id",
+   "te_th_id",
+   "te_field_name",
+   "te_line_No",
+   "te_cell_No",
+   "te_digits_No",
+   "te_spaces_No",
+   "te_size"
+  ]
+ },
+ {
+  "name": "branches",
+  "rows": 69,
+  "columns": [
+   "code",
+   "branch"
+  ]
+ },
+ {
+  "name": "Customer_Contracts",
+  "rows": 50,
+  "columns": [
+   "cc_id",
+   "cc_cust_id",
+   "cc_number",
+   "cc_name",
+   "cc_max_bill_value",
+   "cc_dis_perc",
+   "cc_dis_per_for_cust",
+   "cc_pay_perc"
+  ]
+ },
+ {
+  "name": "item_usage_manner",
+  "rows": 41,
+  "columns": [
+   "ium_id",
+   "ium_code",
+   "ium_name_ar",
+   "ium_name_en",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid",
+   "sec_update_date"
+  ]
+ },
+ {
+  "name": "Emp_cash_store",
+  "rows": 38,
+  "columns": [
+   "ecs_e_id",
+   "ecs_sto_id",
+   "ecs_fcs_id",
+   "ecs_insert_uid",
+   "ecs_insert_date"
+  ]
+ },
+ {
+  "name": "Item_back_h",
+  "rows": 35,
+  "columns": [
+   "ibh_id",
+   "ibh_ven_id",
+   "ibh_total_value",
+   "ibh_ven_back_conf",
+   "ibh_back_reason",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid"
+  ]
+ },
+ {
+  "name": "F_Account_Settings",
+  "rows": 32,
+  "columns": [
+   "acs_id",
+   "acs_code",
+   "acs_name_ar",
+   "acs_name_en",
+   "acs_ac_id",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid"
+  ]
+ },
+ {
+  "name": "Store_Trans_h",
+  "rows": 30,
+  "columns": [
+   "stnh_id",
+   "stnh_f_Sto_id",
+   "stnh_t_Sto_id",
+   "stnh_tot_sell_value",
+   "stnh_tot_cost_value",
+   "stnh_no_items",
+   "stnh_notes",
+   "stnh_flag"
+  ]
+ },
+ {
+  "name": "Item_Usage_Causes",
+  "rows": 29,
+  "columns": [
+   "iuc_itm_id",
+   "iuc_uc_id",
+   "sec_insert_uid",
+   "sec_insert_date"
+  ]
+ },
+ {
+  "name": "Other_Expenses",
+  "rows": 29,
+  "columns": [
+   "oe_id",
+   "oe_code",
+   "oe_name_ar",
+   "oe_name_en",
+   "oe_active",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid"
+  ]
+ },
+ {
+  "name": "governorates",
+  "rows": 27,
+  "columns": [
+   "id",
+   "governorate_name_ar",
+   "governorate_name_en"
+  ]
+ },
+ {
+  "name": "Sys_Flags",
+  "rows": 26,
+  "columns": [
+   "sf_id",
+   "sf_cat",
+   "sf_flag",
+   "sf_name_ar",
+   "sf_name_en"
+  ]
+ },
+ {
+  "name": "Customer_branches",
+  "rows": 25,
+  "columns": [
+   "cb_id",
+   "cb_code",
+   "cb_name_ar",
+   "cb_name_en",
+   "cb_manager",
+   "cb_address",
+   "cb_tel",
+   "cb_cust_id"
+  ]
+ },
+ {
+  "name": "Usage_Causes",
+  "rows": 24,
+  "columns": [
+   "uc_id",
+   "uc_code",
+   "uc_name_ar",
+   "uc_name_en",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid",
+   "sec_update_date"
+  ]
+ },
+ {
+  "name": "Emp_Stores",
+  "rows": 23,
+  "columns": [
+   "es_e_id",
+   "es_sto_id",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid",
+   "sec_update_date",
+   "es_readOnly"
+  ]
+ },
+ {
+  "name": "Configurations",
+  "rows": 21,
+  "columns": [
+   "Id",
+   "Key1",
+   "Key5",
+   "Key6",
+   "Key7"
+  ]
+ },
+ {
+  "name": "Units",
+  "rows": 20,
+  "columns": [
+   "u_id",
+   "u_code",
+   "u_name_ar",
+   "u_name_en",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid",
+   "sec_update_date"
+  ]
+ },
+ {
+  "name": "Clinic_specializations",
+  "rows": 18,
+  "columns": [
+   "cs_id",
+   "cs_name_ar",
+   "cs_name_en",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid",
+   "sec_update_date"
+  ]
+ },
+ {
+  "name": "Employee",
+  "rows": 18,
+  "columns": [
+   "e_id",
+   "e_code",
+   "e_Name",
+   "e_gender",
+   "e_job_id",
+   "e_qual_id",
+   "e_birth_date",
+   "e_hire_date"
+  ]
+ },
+ {
+  "name": "Emp_Salary",
+  "rows": 18,
+  "columns": [
+   "es_id",
+   "es_e_id",
+   "es_date",
+   "es_Type",
+   "es_value",
+   "es_over_h",
+   "es_insurance_disc",
+   "es_tax_disc"
+  ]
+ },
+ {
+  "name": "Other_Expenses_old_2",
+  "rows": 17,
+  "columns": [
+   "oe_id",
+   "oe_code",
+   "oe_name_ar",
+   "oe_name_en",
+   "oe_active",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid"
+  ]
+ },
+ {
+  "name": "barCode_template_header",
+  "rows": 12,
+  "columns": [
+   "th_id",
+   "th_name_ar",
+   "th_name_en",
+   "th_desc",
+   "th_type",
+   "th_cols",
+   "th_rows",
+   "sec_insert_uid"
+  ]
+ },
+ {
+  "name": "Users",
+  "rows": 12,
+  "columns": [
+   "usr_e_id",
+   "usr_name",
+   "usr_password",
+   "usr_active",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid",
+   "sec_update_date"
+  ]
+ },
+ {
+  "name": "sys_params",
+  "rows": 11,
+  "columns": [
+   "sp_section",
+   "sp_name",
+   "sp_value",
+   "sp_desc",
+   "sp_def_value",
+   "sp_enabled",
+   "sp_control",
+   "sp_create_date"
+  ]
+ },
+ {
+  "name": "Item_Alternates",
+  "rows": 10,
+  "columns": [
+   "itm_id",
+   "alt_itm_id",
+   "sec_insert_uid",
+   "sec_insert_date"
+  ]
+ },
+ {
+  "name": "new_schema",
+  "rows": 8,
+  "columns": [
+   "sch_id",
+   "sch_name",
+   "sch_name2",
+   "password",
+   "work1",
+   "sec_insert_date",
+   "sec_insert_uid"
+  ]
+ },
+ {
+  "name": "last_updates",
+  "rows": 7,
+  "columns": [
+   "up_id",
+   "type",
+   "update_date",
+   "count1",
+   "ven_id"
+  ]
+ },
+ {
+  "name": "pur_trans_h_del",
+  "rows": 7,
+  "columns": [
+   "pth_id",
+   "sto_id",
+   "ven_id",
+   "pur_ord_id",
+   "pur_typ",
+   "no_of_items",
+   "total_bill",
+   "total_dis_per"
+  ]
+ },
+ {
+  "name": "Customer_Points_Calc",
+  "rows": 6,
+  "columns": [
+   "cpc_cust_id",
+   "cpc_io_id",
+   "cpc_value",
+   "cpc_insert_uid",
+   "cpc_insert_date",
+   "cpc_update_uid",
+   "cpc_update_date"
+  ]
+ },
+ {
+  "name": "Doctors_specializations",
+  "rows": 6,
+  "columns": [
+   "ds_id",
+   "ds_name_ar",
+   "ds_name_en",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid",
+   "sec_update_date"
+  ]
+ },
+ {
+  "name": "Item_Origins",
+  "rows": 6,
+  "columns": [
+   "io_id",
+   "io_text_ar"
+  ]
+ },
+ {
+  "name": "Jobs",
+  "rows": 6,
+  "columns": [
+   "j_id",
+   "j_name_ar",
+   "j_name_en",
+   "j_min_salary",
+   "j_max_salary",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid"
+  ]
+ },
+ {
+  "name": "destroy_causes",
+  "rows": 5,
+  "columns": [
+   "dc_id",
+   "dc_code",
+   "dc_name_ar",
+   "dc_name_en",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid",
+   "sec_update_date"
+  ]
+ },
+ {
+  "name": "F_Cash_Store",
+  "rows": 5,
+  "columns": [
+   "fcs_id",
+   "fcs_code",
+   "fcs_name_ar",
+   "fcs_name_en",
+   "fcs_type",
+   "fcs_current_balance",
+   "fcs_location",
+   "fcs_account_number"
+  ]
+ },
+ {
+  "name": "F_Notices_Causes",
+  "rows": 5,
+  "columns": [
+   "fnc_id",
+   "fnc_name_ar",
+   "fnc_name_en",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid",
+   "sec_update_date"
+  ]
+ },
+ {
+  "name": "Qualifications",
+  "rows": 5,
+  "columns": [
+   "q_id",
+   "q_name_ar",
+   "q_name_en",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid",
+   "sec_update_date"
+  ]
+ },
+ {
+  "name": "Customer_Type",
+  "rows": 4,
+  "columns": [
+   "ct_id",
+   "ct_name_ar",
+   "ct_name_en",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid",
+   "sec_update_date"
+  ]
+ },
+ {
+  "name": "ip_settings",
+  "rows": 4,
+  "columns": [
+   "ip_id",
+   "ip",
+   "ip_name",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid",
+   "sec_update_date"
+  ]
+ },
+ {
+  "name": "Bank",
+  "rows": 3,
+  "columns": [
+   "bnk_id",
+   "bnk_code",
+   "bnk_name_ar",
+   "bnk_name_en",
+   "bnk_address",
+   "bnk_tel",
+   "sec_insert_uid",
+   "sec_insert_date"
+  ]
+ },
+ {
+  "name": "Coupons",
+  "rows": 3,
+  "columns": [
+   "cou_Id",
+   "cust_id",
+   "bill_id",
+   "total_cach",
+   "actual_total_cash",
+   "total_bill_cash",
+   "total_bill_cash_exch",
+   "sec_insert_date"
+  ]
+ },
+ {
+  "name": "Emp_Bouns_Discount",
+  "rows": 3,
+  "columns": [
+   "bd_id",
+   "bd_emp_id",
+   "bd_value",
+   "bd_date",
+   "bd_type",
+   "bd_Notes",
+   "sec_insert_uid",
+   "sec_insert_date"
+  ]
+ },
+ {
+  "name": "F_Papers",
+  "rows": 3,
+  "columns": [
+   "fp_id",
+   "fp_code",
+   "fp_name_ar",
+   "fp_name_en",
+   "fp_has_date",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid"
+  ]
+ },
+ {
+  "name": "Store",
+  "rows": 3,
+  "columns": [
+   "sto_id",
+   "sto_code",
+   "sto_name_ar",
+   "sto_name_en",
+   "sto_mgr_id",
+   "sto_loc",
+   "sto_tel",
+   "activated"
+  ]
+ },
+ {
+  "name": "Emp_Work_Shifts",
+  "rows": 2,
+  "columns": [
+   "ews_id",
+   "ews_name",
+   "ews_start",
+   "ews_end",
+   "ews_Sat",
+   "ews_Sun",
+   "ews_Mon",
+   "ews_Tue"
+  ]
+ },
+ {
+  "name": "b2b_settings",
+  "rows": 1,
+  "columns": [
+   "branch_id",
+   "branch",
+   "sec_insert_date",
+   "sec_insert_uid",
+   "sec_update_uid",
+   "sec_update_date",
+   "last_update_date",
+   "ven_id"
+  ]
+ },
+ {
+  "name": "Backup_Jobs",
+  "rows": 1,
+  "columns": [
+   "bj_id",
+   "bj_name",
+   "bj_backup_path",
+   "bj_active",
+   "bj_enabled",
+   "bj_job_id",
+   "sec_insert_uid",
+   "sec_insert_date"
+  ]
+ },
+ {
+  "name": "Customer_Items",
+  "rows": 1,
+  "columns": [
+   "ci_cust_id",
+   "ci_itm_id",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid",
+   "sec_update_date"
+  ]
+ },
+ {
+  "name": "Customer_Rules",
+  "rows": 1,
+  "columns": [
+   "cr_id",
+   "cr_cust_id",
+   "cr_reach_value",
+   "cr_disc_value",
+   "cr_disc_perc",
+   "cr_description",
+   "cr_start_date",
+   "cr_end_date"
+  ]
+ },
+ {
+  "name": "Delivery_cost_region",
+  "rows": 1,
+  "columns": [
+   "dc_id",
+   "dc_governorate_id",
+   "dc_city_id",
+   "dc_delivery_cost",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid",
+   "sec_update_date"
+  ]
+ },
+ {
+  "name": "F_Notices",
+  "rows": 1,
+  "columns": [
+   "fn_id",
+   "fn_type",
+   "fn_who_type",
+   "fn_who_id",
+   "fn_value",
+   "fn_cause_id",
+   "fn_notes",
+   "sec_insert_uid"
+  ]
+ },
+ {
+  "name": "Item_Catalog_del",
+  "rows": 1,
+  "columns": [
+   "itm_id",
+   "itm_code",
+   "itm_code2",
+   "itm_int_code",
+   "itm_usr_code",
+   "itm_name_ar",
+   "itm_name_en",
+   "com_id"
+  ]
+ },
+ {
+  "name": "parent_company",
+  "rows": 1,
+  "columns": [
+   "pc_id",
+   "pc_code",
+   "pc_name_ar",
+   "pc_name_en",
+   "pc_tel",
+   "pc_address",
+   "pc_contact",
+   "sec_insert_uid"
+  ]
+ },
+ {
+  "name": "Ph_info",
+  "rows": 1,
+  "columns": [
+   "ph_id",
+   "ph_name_ar",
+   "ph_name_en",
+   "ph_tel",
+   "ph_owner",
+   "ph_gm_name",
+   "ph_owner_tel",
+   "ph_owner_mobile"
+  ]
+ },
+ {
+  "name": "s_sto",
+  "rows": 1,
+  "columns": [
+   "ss_id",
+   "ss_pwd",
+   "ss_each_form",
+   "ss_hot_key",
+   "ss_months_before_expiry",
+   "ss_show_protected_stores_in_report",
+   "ss_def_sell_sto",
+   "ss_def_pur_sto"
+  ]
+ },
+ {
+  "name": "Sys_setting",
+  "rows": 1,
+  "columns": [
+   "barcode_name",
+   "barcode_tel",
+   "barcode_tel_prefix",
+   "barcode_currency",
+   "barcode_itm_name_lang",
+   "rec_name",
+   "rec_tel",
+   "rec_footer"
+  ]
+ },
+ {
+  "name": "TaxesSetting",
+  "rows": 1,
+  "columns": [
+   "Id",
+   "taxno",
+   "ClientId",
+   "ClientSecret",
+   "activity_code",
+   "eta_url"
+  ]
+ },
+ {
+  "name": "Vendor_Extn",
+  "rows": 1,
+  "columns": [
+   "ve_id",
+   "ve_ven_id",
+   "ve_tel",
+   "ve_address",
+   "ve_contact_name",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid"
+  ]
+ },
+ {
+  "name": "b2b_errors",
+  "rows": 0,
+  "columns": [
+   "err_id",
+   "ord_id",
+   "itm_id",
+   "cust_code",
+   "branch",
+   "err_window",
+   "err_desc",
+   "com_txt"
+  ]
+ },
+ {
+  "name": "B2B_ItemsRetrieve",
+  "rows": 0,
+  "columns": [
+   "bir_id",
+   "bir_ven_id",
+   "bir_ven_items",
+   "bit_itms_filter",
+   "bir_itms_less_than_val",
+   "bir_itms_shortage",
+   "bir_itms_shortage_request",
+   "bir_itms_sales_start"
+  ]
+ },
+ {
+  "name": "class_backup_2",
+  "rows": 0,
+  "columns": [
+   "c_id",
+   "itm_id",
+   "sto_id",
+   "ven_id",
+   "itm_qty",
+   "pharm_price",
+   "sell_price",
+   "sell_tax"
+  ]
+ },
+ {
+  "name": "Clinics",
+  "rows": 0,
+  "columns": [
+   "cl_id",
+   "cl_name_ar",
+   "cl_name_en",
+   "cl_doc_name",
+   "cl_cs_id",
+   "cl_ds_id",
+   "cl_doc_tel",
+   "cl_tel"
+  ]
+ },
+ {
+  "name": "CLog",
+  "rows": 0,
+  "columns": [
+   "cl_id",
+   "phone",
+   "name",
+   "rings",
+   "status",
+   "sec_insert_date",
+   "sec_insert_uid",
+   "sec_update_date"
+  ]
+ },
+ {
+  "name": "Companies_Vendor",
+  "rows": 0,
+  "columns": [
+   "cv_ven_id",
+   "cv_com_id",
+   "cv_ven_comp_id",
+   "cv_insert_uid",
+   "cv_insert_date",
+   "cv_update_uid",
+   "cv_update_date"
+  ]
+ },
+ {
+  "name": "customer_credit_chng",
+  "rows": 0,
+  "columns": [
+   "cc_id",
+   "cc_cust_id",
+   "cc_old_credit",
+   "cc_new_credit",
+   "cc_prog_name",
+   "cc_pc_name",
+   "cc_operation",
+   "cc_insert_date"
+  ]
+ },
+ {
+  "name": "CustomerEInvoices",
+  "rows": 0,
+  "columns": [
+   "Id",
+   "CustId",
+   "cust_name_ar",
+   "total",
+   "InvoiceDate",
+   "FromDate",
+   "ToDate",
+   "submissionUUID"
+  ]
+ },
+ {
+  "name": "Customer_Groups",
+  "rows": 0,
+  "columns": [
+   "cg_cust_id",
+   "cg_grp_id",
+   "cg_path",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid",
+   "sec_update_date"
+  ]
+ },
+ {
+  "name": "delete_items_insales",
+  "rows": 0,
+  "columns": [
+   "di_id",
+   "di_itm_id",
+   "di_sto_id",
+   "di_c_id",
+   "di_cashier_id",
+   "di_itm_qty",
+   "di_itm_unit",
+   "di_insert_uid"
+  ]
+ },
+ {
+  "name": "dtproperties",
+  "rows": 0,
+  "columns": [
+   "id",
+   "objectid",
+   "property",
+   "value",
+   "uvalue",
+   "lvalue",
+   "version"
+  ]
+ },
+ {
+  "name": "Einvoice_Jobs",
+  "rows": 0,
+  "columns": [
+   "ej_id",
+   "ej_name",
+   "ej_active",
+   "ej_enabled",
+   "ej_job_id",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid"
+  ]
+ },
+ {
+  "name": "Emp_Days_Off",
+  "rows": 0,
+  "columns": [
+   "edo_id",
+   "edo_emp_id",
+   "edo_date",
+   "edo_notes",
+   "edo_type",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid"
+  ]
+ },
+ {
+  "name": "Emp_Dependencies",
+  "rows": 0,
+  "columns": [
+   "ed_id",
+   "e_id",
+   "ed_name",
+   "ed_relation",
+   "ed_gender",
+   "ed_birth_date",
+   "ed_work",
+   "sec_insert_uid"
+  ]
+ },
+ {
+  "name": "Emp_Stores_history",
+  "rows": 0,
+  "columns": [
+   "esh_e_id",
+   "esh_sto_id",
+   "sec_insert_uid",
+   "sec_insert_date"
+  ]
+ },
+ {
+  "name": "err_repl_trans",
+  "rows": 0,
+  "columns": [
+   "e_repl_id",
+   "e_repl_cmd",
+   "e_repl_err",
+   "sec_insert_date"
+  ]
+ },
+ {
+  "name": "F_Account_Chart_old",
+  "rows": 0,
+  "columns": [
+   "ac_id",
+   "ac_code",
+   "ac_name_ar",
+   "ac_name_en",
+   "ac_parent",
+   "ac_order",
+   "sec_insert_uid",
+   "sec_insert_date"
+  ]
+ },
+ {
+  "name": "F_Balance_Settings",
+  "rows": 0,
+  "columns": [
+   "fbs_id",
+   "fbs_code",
+   "fbs_type",
+   "fbs_type_id",
+   "fbs_ac_id",
+   "fbs_method",
+   "fbc_table_name"
+  ]
+ },
+ {
+  "name": "F_Bank_Account_Types",
+  "rows": 0,
+  "columns": [
+   "bat_id",
+   "bat_name_ar",
+   "bat_name_en",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid",
+   "sec_update_date"
+  ]
+ },
+ {
+  "name": "f_cash_store_credit_chng",
+  "rows": 0,
+  "columns": [
+   "ff_id",
+   "ff_fcs_id",
+   "ff_old_credit",
+   "ff_new_credit",
+   "ff_prog_name",
+   "ff_pc_name",
+   "ff_operation",
+   "ff_insert_date"
+  ]
+ },
+ {
+  "name": "F_CentralTrans_d",
+  "rows": 0,
+  "columns": [
+   "ctd_cth_id",
+   "ctd_id",
+   "ctd_sto_id",
+   "ctd_balance",
+   "ctd_paid",
+   "ctd_sent_time"
+  ]
+ },
+ {
+  "name": "F_CentralTrans_h",
+  "rows": 0,
+  "columns": [
+   "cth_id",
+   "cth_cust_id",
+   "cth_total_value",
+   "cth_to_fcs_Id",
+   "cth_fh_Id",
+   "cth_notes",
+   "sec_insert_uid",
+   "sec_insert_date"
+  ]
+ },
+ {
+  "name": "F_daily_Transaction",
+  "rows": 0,
+  "columns": [
+   "dt_id",
+   "dt_from",
+   "dt_to",
+   "dt_amount",
+   "dt_notes",
+   "dt_flg",
+   "sec_insert_uid",
+   "sec_insert_date"
+  ]
+ },
+ {
+  "name": "F_daily_Transaction_h",
+  "rows": 0,
+  "columns": [
+   "dth_id",
+   "dth_value",
+   "dth_notes",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid",
+   "sec_update_date",
+   "dth_actual_date"
+  ]
+ },
+ {
+  "name": "Foods",
+  "rows": 0,
+  "columns": [
+   "f_id",
+   "f_name",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid",
+   "sec_update_date"
+  ]
+ },
+ {
+  "name": "F_Transaction_Header_backup",
+  "rows": 0,
+  "columns": [
+   "fh_id",
+   "fh_trans_type",
+   "fh_trans_type2",
+   "fh_code",
+   "fh_value",
+   "fh_from_type",
+   "fh_from_id",
+   "fh_to_type"
+  ]
+ },
+ {
+  "name": "F_Transaction_Header_SaveDeleteRecords",
+  "rows": 0,
+  "columns": [
+   "fh_id",
+   "fh_trans_type",
+   "fh_trans_type2",
+   "fh_code",
+   "fh_value",
+   "fh_from_type",
+   "fh_from_id",
+   "fh_to_type"
+  ]
+ },
+ {
+  "name": "F_Transaction_Header_temp_230524",
+  "rows": 0,
+  "columns": [
+   "fh_trans_type",
+   "fh_trans_type2",
+   "fh_from_type",
+   "fh_notes",
+   "fh_id"
+  ]
+ },
+ {
+  "name": "ICS_Month_Close",
+  "rows": 0,
+  "columns": [
+   "c_id",
+   "itm_id",
+   "sto_id",
+   "ven_id",
+   "itm_qty",
+   "pharm_price",
+   "sell_price",
+   "sell_tax"
+  ]
+ },
+ {
+  "name": "Item_b2b_trans",
+  "rows": 0,
+  "columns": [
+   "trans_id",
+   "itm_code",
+   "itm_name_ar",
+   "itm_name_en",
+   "ven_id",
+   "itm_pharm_price",
+   "itm_tax",
+   "itm_sell_price"
+  ]
+ },
+ {
+  "name": "Item_back_d_his",
+  "rows": 0,
+  "columns": [
+   "ibdh_id",
+   "ibd_id",
+   "ibd_ibh_id",
+   "ibd_s_id",
+   "ibd_itm_id",
+   "ibd_c_id",
+   "ibd_exp_date",
+   "ibd_qty_old"
+  ]
+ },
+ {
+  "name": "item_changes_220303_2022",
+  "rows": 0,
+  "columns": [
+   "ich_id",
+   "ich_itm_id",
+   "ich_type",
+   "ich_sell_price_old",
+   "ich_pharm_price_old",
+   "ich_tax_price_old",
+   "ich_small_unit_old",
+   "ich_mid_unit_old"
+  ]
+ },
+ {
+  "name": "item_changes_221225_1017",
+  "rows": 0,
+  "columns": [
+   "ich_id",
+   "ich_itm_id",
+   "ich_type",
+   "ich_sell_price_old",
+   "ich_pharm_price_old",
+   "ich_tax_price_old",
+   "ich_small_unit_old",
+   "ich_mid_unit_old"
+  ]
+ },
+ {
+  "name": "Item_Class_Extend",
+  "rows": 0,
+  "columns": [
+   "c_id",
+   "itm_id",
+   "c_ext_id",
+   "c_act_id",
+   "sec_insert_date",
+   "sec_insert_uid",
+   "sec_update_date",
+   "sec_update_uid"
+  ]
+ },
+ {
+  "name": "item_maint_log",
+  "rows": 0,
+  "columns": [
+   "log_id",
+   "sto_id",
+   "itm_id",
+   "c_id",
+   "old_itm_qty",
+   "new_itm_qty",
+   "sql_qry",
+   "support_name"
+  ]
+ },
+ {
+  "name": "Item_Month_Close",
+  "rows": 0,
+  "columns": [
+   "imc_id",
+   "imc_year",
+   "imc_month",
+   "imc_sto_id",
+   "imc_itm_id",
+   "imc_qty",
+   "imc_avg_pharm_price",
+   "imc_avg_tax"
+  ]
+ },
+ {
+  "name": "Item_Opposite_Foods",
+  "rows": 0,
+  "columns": [
+   "iof_itm_id",
+   "iof_f_id",
+   "sec_insert_uid",
+   "sec_insert_date"
+  ]
+ },
+ {
+  "name": "Item_Opposites",
+  "rows": 0,
+  "columns": [
+   "iop_itm_id",
+   "iop_opposite_itm_id",
+   "sec_insert_uid",
+   "sec_insert_date"
+  ]
+ },
+ {
+  "name": "Item_Stores",
+  "rows": 0,
+  "columns": [
+   "il_itm_id",
+   "il_s_id",
+   "il_l_id",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid",
+   "sec_update_date"
+  ]
+ },
+ {
+  "name": "Items_Trans_Edit",
+  "rows": 0,
+  "columns": [
+   "ite_sto_id",
+   "ite_itm_id",
+   "ite_c_id",
+   "ite_tot_stock",
+   "ite_tot_trans",
+   "ite_class_stock",
+   "ite_class_trans",
+   "ite_PC_Name"
+  ]
+ },
+ {
+  "name": "itm_class_p",
+  "rows": 0,
+  "columns": [
+   "c_id",
+   "itm_id",
+   "stock_id",
+   "ven_id",
+   "itm_qty",
+   "itm_batch_no",
+   "itm_expiry_date",
+   "Pur_bill_id"
+  ]
+ },
+ {
+  "name": "Locations",
+  "rows": 0,
+  "columns": [
+   "l_id",
+   "l_s_id",
+   "l_code",
+   "l_name_ar",
+   "l_name_en",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid"
+  ]
+ },
+ {
+  "name": "mon_sal",
+  "rows": 0,
+  "columns": [
+   "sal_id",
+   "sal_e_id",
+   "sal_amount",
+   "sal_fx_ins",
+   "sal_ch_ins",
+   "sal_tx",
+   "sal_ch_ins_com",
+   "sal_fx_ins_com"
+  ]
+ },
+ {
+  "name": "Other_Expenses_old",
+  "rows": 0,
+  "columns": [
+   "oe_id",
+   "oe_code",
+   "oe_name_ar",
+   "oe_name_en",
+   "oe_active",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid"
+  ]
+ },
+ {
+  "name": "parent_c_companies",
+  "rows": 0,
+  "columns": [
+   "cpc_cp_id",
+   "cpc_cust_id",
+   "cpc_cc_id",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid",
+   "sec_update_date"
+  ]
+ },
+ {
+  "name": "Printers_settings",
+  "rows": 0,
+  "columns": [
+   "pr_id",
+   "pr_name",
+   "pr_driver_path"
+  ]
+ },
+ {
+  "name": "printers_usages",
+  "rows": 0,
+  "columns": [
+   "pr_id",
+   "pr_usr_id",
+   "pr_report",
+   "pr_barcode",
+   "pr_receipt",
+   "pr_dialog"
+  ]
+ },
+ {
+  "name": "Program_Version",
+  "rows": 0,
+  "columns": [
+   "pv_id",
+   "pv_key",
+   "pv_parameter",
+   "pv_version"
+  ]
+ },
+ {
+  "name": "Promotion",
+  "rows": 0,
+  "columns": [
+   "itm_id",
+   "ven_id",
+   "pro_des_ar",
+   "pro_des_en",
+   "pro_qty",
+   "pro_bouns",
+   "sec_insert_uid",
+   "sec_insert_date"
+  ]
+ },
+ {
+  "name": "purchase_order_header",
+  "rows": 0,
+  "columns": [
+   "pur_id",
+   "ven_id",
+   "sto_id",
+   "pur_fiscal_year",
+   "pur_web_flag",
+   "pur_extra_dis",
+   "pur_total_price",
+   "pur_no_items"
+  ]
+ },
+ {
+  "name": "purchase_order_header_tmp",
+  "rows": 0,
+  "columns": [
+   "poht_id",
+   "poht_code",
+   "poht_name",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid",
+   "sec_update_date"
+  ]
+ },
+ {
+  "name": "purchase_order_items",
+  "rows": 0,
+  "columns": [
+   "itm_pur_id",
+   "pur_id",
+   "itm_id",
+   "itm_ven_code",
+   "c_id",
+   "c_ext_id",
+   "c_act_id",
+   "ven_id"
+  ]
+ },
+ {
+  "name": "purchase_order_Items_tmp",
+  "rows": 0,
+  "columns": [
+   "poit_id",
+   "poit_poht_id",
+   "poit_itm_id",
+   "poit_itm_qty",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid",
+   "sec_update_date"
+  ]
+ },
+ {
+  "name": "Receipt_Error",
+  "rows": 0,
+  "columns": [
+   "re_id",
+   "re_receiptno",
+   "re_error",
+   "re_error_details",
+   "re_type",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid"
+  ]
+ },
+ {
+  "name": "Regions",
+  "rows": 0,
+  "columns": [
+   "r_id",
+   "r_name_ar",
+   "r_name_en",
+   "r_parent",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid",
+   "sec_update_date"
+  ]
+ },
+ {
+  "name": "repl_errors",
+  "rows": 0,
+  "columns": [
+   "err_id",
+   "trans_typ_1",
+   "trans_typ_2",
+   "store_id",
+   "store_id2",
+   "itm_id",
+   "class_id",
+   "class_id_ext1"
+  ]
+ },
+ {
+  "name": "Replication_Trans",
+  "rows": 0,
+  "columns": [
+   "trans_id",
+   "trans_typ_1",
+   "trans_typ_2",
+   "store_id",
+   "itm_id",
+   "class_id",
+   "class_id_ext1",
+   "class_id_ext2"
+  ]
+ },
+ {
+  "name": "replication_trans_del_191113",
+  "rows": 0,
+  "columns": [
+   "trans_id",
+   "trans_typ_1",
+   "trans_typ_2",
+   "store_id",
+   "itm_id",
+   "class_id",
+   "class_id_ext1",
+   "class_id_ext2"
+  ]
+ },
+ {
+  "name": "rep_monitor",
+  "rows": 0,
+  "columns": [
+   "reb_id",
+   "reb_start",
+   "reb_end",
+   "status",
+   "sto_frm",
+   "sto_to",
+   "sto_to_ip",
+   "sto_start_rep_id"
+  ]
+ },
+ {
+  "name": "r_F_Auto_Doc_d",
+  "rows": 0,
+  "columns": [
+   "fad_id",
+   "fad_fah_id",
+   "fad_sto_id",
+   "fad_group_id",
+   "fad_value",
+   "fad_D_Account_id",
+   "fad_D_Account_name",
+   "fad_D_object"
+  ]
+ },
+ {
+  "name": "r_F_Auto_Doc_h",
+  "rows": 0,
+  "columns": [
+   "fah_id",
+   "fah_type",
+   "fah_sto_id",
+   "fah_form_text",
+   "fah_form_name",
+   "fah_form_id",
+   "fah_form_notes",
+   "fah_ePlus_version"
+  ]
+ },
+ {
+  "name": "r_F_Cash_Store",
+  "rows": 0,
+  "columns": [
+   "fcs_sto_id",
+   "fcs_id",
+   "fcs_code",
+   "fcs_name_ar",
+   "fcs_name_en",
+   "fcs_type",
+   "fcs_current_balance",
+   "fcs_location"
+  ]
+ },
+ {
+  "name": "r_F_Notices",
+  "rows": 0,
+  "columns": [
+   "sto_id",
+   "fn_id",
+   "fn_type",
+   "fn_who_type",
+   "fn_who_id",
+   "fn_value",
+   "fn_cause_id",
+   "fn_notes"
+  ]
+ },
+ {
+  "name": "r_F_Transaction_Header",
+  "rows": 0,
+  "columns": [
+   "fh_id",
+   "fh_trans_type",
+   "fh_trans_type2",
+   "fh_code",
+   "fh_value",
+   "fh_from_type",
+   "fh_from_id",
+   "fh_to_type"
+  ]
+ },
+ {
+  "name": "r_Item_back_d",
+  "rows": 0,
+  "columns": [
+   "ibd_id",
+   "ibd_ibh_id",
+   "ibd_s_id",
+   "ibd_itm_id",
+   "ibd_c_id",
+   "ibd_qty",
+   "ibd_exp_date",
+   "ibd_pharm_price"
+  ]
+ },
+ {
+  "name": "r_Item_back_h",
+  "rows": 0,
+  "columns": [
+   "ibh_id",
+   "ibh_ven_id",
+   "ibh_total_value",
+   "ibh_ven_back_conf",
+   "ibh_back_reason",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid"
+  ]
+ },
+ {
+  "name": "r_pur_trans_d",
+  "rows": 0,
+  "columns": [
+   "ptd_id",
+   "pth_id",
+   "itm_id",
+   "c_id",
+   "exp_date",
+   "qnty",
+   "bonus",
+   "itm_sell"
+  ]
+ },
+ {
+  "name": "r_pur_trans_f",
+  "rows": 0,
+  "columns": [
+   "pth_id",
+   "sec_insert_date"
+  ]
+ },
+ {
+  "name": "r_pur_trans_h",
+  "rows": 0,
+  "columns": [
+   "pth_id",
+   "sto_id",
+   "ven_id",
+   "pur_ord_id",
+   "pur_typ",
+   "no_of_items",
+   "total_bill",
+   "total_dis_per"
+  ]
+ },
+ {
+  "name": "r_sales_deliv_info",
+  "rows": 0,
+  "columns": [
+   "sdi_sto_id",
+   "sdi_id",
+   "sth_id",
+   "cust_id",
+   "address",
+   "tel",
+   "contact",
+   "deliv_emp_id"
+  ]
+ },
+ {
+  "name": "r_sales_trans_d",
+  "rows": 0,
+  "columns": [
+   "std_id",
+   "sth_id",
+   "itm_id",
+   "c_id",
+   "exp_date",
+   "qnty",
+   "itm_unit",
+   "itm_sell"
+  ]
+ },
+ {
+  "name": "r_sales_trans_d_exc",
+  "rows": 0,
+  "columns": [
+   "std_id",
+   "sth_id",
+   "itm_id",
+   "c_id",
+   "exp_date",
+   "qnty",
+   "itm_unit",
+   "itm_sell"
+  ]
+ },
+ {
+  "name": "r_sales_trans_f",
+  "rows": 0,
+  "columns": [
+   "sth_id",
+   "sec_insert_date"
+  ]
+ },
+ {
+  "name": "r_sales_trans_h",
+  "rows": 0,
+  "columns": [
+   "sth_id",
+   "sto_id",
+   "cust_id",
+   "bill_typ",
+   "no_of_items",
+   "no_of_items_exc",
+   "total_bill",
+   "total_bill_after_disc"
+  ]
+ },
+ {
+  "name": "r_Shift_Changes",
+  "rows": 0,
+  "columns": [
+   "sc_sto_id",
+   "sc_id",
+   "sc_cashier_id",
+   "sc_shift_start_time",
+   "sc_start_cash",
+   "sc_start_post_pay",
+   "sc_start_credit",
+   "sc_curr_cash"
+  ]
+ },
+ {
+  "name": "r_sto_cust_credit",
+  "rows": 0,
+  "columns": [
+   "rsto_id",
+   "rcust_id",
+   "rcust_credit",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid",
+   "sec_update_date"
+  ]
+ },
+ {
+  "name": "r_sto_ven_credit",
+  "rows": 0,
+  "columns": [
+   "rsto_id",
+   "rven_id",
+   "rven_credit",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid",
+   "sec_update_date"
+  ]
+ },
+ {
+  "name": "r_Trans_Order_d",
+  "rows": 0,
+  "columns": [
+   "tod_f_sto_id",
+   "tod_toh_id",
+   "tod_id",
+   "tod_itm_id",
+   "tod_qty",
+   "tod_stock",
+   "tod_exec_qty",
+   "sec_insert_uid"
+  ]
+ },
+ {
+  "name": "r_Trans_Order_f",
+  "rows": 0,
+  "columns": [
+   "toh_id",
+   "sec_insert_date"
+  ]
+ },
+ {
+  "name": "r_Trans_Order_h",
+  "rows": 0,
+  "columns": [
+   "toh_id",
+   "toh_f_sto_id",
+   "toh_t_sto_id",
+   "toh_no_items",
+   "toh_notes",
+   "toh_flag",
+   "toh_stnh_id",
+   "sec_insert_uid"
+  ]
+ },
+ {
+  "name": "sales_cobons",
+  "rows": 0,
+  "columns": [
+   "sc_cobon_id",
+   "sth_id",
+   "sc_value",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid",
+   "sec_update_date",
+   "sc_used_value"
+  ]
+ },
+ {
+  "name": "sales_deliv_close",
+  "rows": 0,
+  "columns": [
+   "sdc_id",
+   "sdc_emp_id",
+   "sdc_bill_no",
+   "sdc_bill_value",
+   "sec_insert_uid",
+   "sec_insert_date"
+  ]
+ },
+ {
+  "name": "sales_not_exist_items",
+  "rows": 0,
+  "columns": [
+   "snei_id",
+   "snei_itm_id",
+   "snei_cust_id",
+   "snei_qty",
+   "snei_price",
+   "snei_u_id",
+   "sec_insert_uid",
+   "sec_insert_date"
+  ]
+ },
+ {
+  "name": "sales_trans_d_exc",
+  "rows": 0,
+  "columns": [
+   "std_id",
+   "sth_id",
+   "itm_id",
+   "c_id",
+   "exp_date",
+   "qnty",
+   "itm_unit",
+   "itm_sell"
+  ]
+ },
+ {
+  "name": "SendEmail_Jobs",
+  "rows": 0,
+  "columns": [
+   "se_id",
+   "se_name",
+   "se_active",
+   "se_enabled",
+   "se_job_id",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid"
+  ]
+ },
+ {
+  "name": "Shifts",
+  "rows": 0,
+  "columns": [
+   "sft_id",
+   "sft_name",
+   "sft_start",
+   "sft_end",
+   "sft_mgr",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid"
+  ]
+ },
+ {
+  "name": "stock_files",
+  "rows": 0,
+  "columns": [
+   "id",
+   "st_file"
+  ]
+ },
+ {
+  "name": "Stores_Locations",
+  "rows": 0,
+  "columns": [
+   "stl_id",
+   "stl_code",
+   "stl_name_ar",
+   "stl_name_en",
+   "stl_parent",
+   "stl_order",
+   "stl_store_id",
+   "sec_insert_uid"
+  ]
+ },
+ {
+  "name": "Stores_Locations_End",
+  "rows": 0,
+  "columns": [
+   "stl_id",
+   "stl_code",
+   "stl_name_ar",
+   "stl_name_en",
+   "stl_parent",
+   "stl_order",
+   "stl_store_id",
+   "stl_path"
+  ]
+ },
+ {
+  "name": "Stores_Merge",
+  "rows": 0,
+  "columns": [
+   "sm_id",
+   "sm_from_store",
+   "sm_to_store",
+   "sm_num_of_items",
+   "sm_notes",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid"
+  ]
+ },
+ {
+  "name": "Store_Trans_d_pend",
+  "rows": 0,
+  "columns": [
+   "sthp_id",
+   "stdp_id",
+   "stdp_itm_id",
+   "stdp_c_id",
+   "stdp_itm_quantity",
+   "stdp_itm_expiry",
+   "stdp_itm_sell",
+   "stdp_itm_cost"
+  ]
+ },
+ {
+  "name": "Store_Trans_h_pend",
+  "rows": 0,
+  "columns": [
+   "sthp_id",
+   "sthp_f_Sto_id",
+   "sthp_t_Sto_id",
+   "sthp_tot_sell_value",
+   "sthp_tot_cost_value",
+   "sthp_no_items",
+   "sthp_notes",
+   "sthp_flag"
+  ]
+ },
+ {
+  "name": "Store_Trans_pend",
+  "rows": 0,
+  "columns": [
+   "sthp_id",
+   "stdp_id",
+   "stdp_itm_id",
+   "stdp_c_id",
+   "stdp_itm_quantity",
+   "stdp_itm_expiry",
+   "stdp_itm_sell",
+   "stdp_itm_cost"
+  ]
+ },
+ {
+  "name": "survey",
+  "rows": 0,
+  "columns": [
+   "s_id",
+   "prog_name",
+   "doctor_name",
+   "doctor_address",
+   "doctor_phone",
+   "pharmacy_name",
+   "doctor_comment",
+   "prog_No"
+  ]
+ },
+ {
+  "name": "Sys_Code",
+  "rows": 0,
+  "columns": [
+   "main_cat",
+   "sub_cat",
+   "code_no",
+   "desc_ar",
+   "desc_en",
+   "sub_cat_avail",
+   "master_rec",
+   "status"
+  ]
+ },
+ {
+  "name": "tax",
+  "rows": 0,
+  "columns": [
+   "tx_id",
+   "tx_name_ar",
+   "tx_name_en",
+   "tx_min",
+   "tx_max",
+   "tx_perc",
+   "sec_insert_uid",
+   "sec_insert_date"
+  ]
+ },
+ {
+  "name": "ThirdPartyIntegrationSetting",
+  "rows": 0,
+  "columns": [
+   "Id",
+   "Parameter",
+   "Value",
+   "Type"
+  ]
+ },
+ {
+  "name": "track_trace_log",
+  "rows": 0,
+  "columns": [
+   "tc_id",
+   "tc_type",
+   "tc_inv_no",
+   "tc_epc_list",
+   "tc_ven_gl_code",
+   "tc_sto_gln_code",
+   "tc_issent",
+   "tc_message"
+  ]
+ },
+ {
+  "name": "Trans_Order_d",
+  "rows": 0,
+  "columns": [
+   "tod_toh_id",
+   "tod_id",
+   "tod_itm_id",
+   "tod_qty",
+   "tod_stock",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid"
+  ]
+ },
+ {
+  "name": "Trans_Order_h",
+  "rows": 0,
+  "columns": [
+   "toh_id",
+   "toh_f_sto_id",
+   "toh_t_sto_id",
+   "toh_no_items",
+   "toh_notes",
+   "sec_insert_uid",
+   "sec_insert_date",
+   "sec_update_uid"
+  ]
+ },
+ {
+  "name": "Vendor_Contracts",
+  "rows": 0,
+  "columns": [
+   "vc_contract_id",
+   "vc_comp_id",
+   "vc_comp_name",
+   "vc_start_time",
+   "vc_end_time",
+   "vc_target_id",
+   "vc_target_start",
+   "vc_target_end"
+  ]
+ },
+ {
+  "name": "Vendor_Contracts_V",
+  "rows": 0,
+  "columns": [
+   "vcv_contract_id",
+   "vcv_ven_id"
+  ]
+ },
+ {
+  "name": "vendor_credit_chng",
+  "rows": 0,
+  "columns": [
+   "vc_id",
+   "vc_cust_id",
+   "vc_old_credit",
+   "vc_new_credit",
+   "vc_prog_name",
+   "vc_pc_name",
+   "vc_operation",
+   "vc_insert_date"
+  ]
+ },
+ {
+  "name": "version_changes",
+  "rows": 0,
+  "columns": [
+   "vch_id",
+   "vch_name_ar",
+   "vch_name_en",
+   "vch_c_id",
+   "vch_ver_id",
+   "vch_details",
+   "sec_insert_uid",
+   "sec_insert_date"
+  ]
+ },
+ {
+  "name": "Versions",
+  "rows": 0,
+  "columns": [
+   "ver_id",
+   "ver_name_ar",
+   "ver_name_en",
+   "ver_descrption",
+   "ver_date",
+   "ver_parent",
+   "ver_type",
+   "sec_insert_uid"
+  ]
+ }
+]

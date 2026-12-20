@@ -89,3 +89,24 @@ jobs:
           name: medkit-ui
           path: ${{ runner.temp }}/ui
           if-no-files-found: warn
+
+  scale:
+    name: Med Kit on a backup the size of the real one
+    runs-on: windows-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run the scale test (222 tables, 7.5M rows, real B-Connect schema)
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Continue'
+          & "$PWD\medkit\tests\Test-ScaleBackup.ps1" -OutRoot "$env:RUNNER_TEMP\bconnect-scale"
+          "exit=$LASTEXITCODE"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bconnect-scale
+          path: ${{ runner.temp }}/bconnect-scale
+          if-no-files-found: warn
