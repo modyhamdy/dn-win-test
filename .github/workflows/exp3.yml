@@ -145,7 +145,7 @@ jobs:
           $dirs = @("$env:USERPROFILE\Documents", "$env:USERPROFILE\Downloads", "$env:USERPROFILE\Desktop", "$env:USERPROFILE")
           foreach ($d in $dirs) {
             if (Test-Path $d) {
-              Get-ChildItem $d -File -Filter "*backup*" -ErrorAction SilentlyContinue | ForEach-Object {
+              Get-ChildItem $d -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $since -and $_.Length -gt 200 } | ForEach-Object {
                 $bytes = [System.IO.File]::ReadAllBytes($_.FullName)
                 $head = -join ($bytes[0..([Math]::Min(15, $bytes.Length-1))] | ForEach-Object { if ($_ -ge 32 -and $_ -lt 127) { [char]$_ } else { '.' } })
                 $txt = [System.Text.Encoding]::UTF8.GetString($bytes)
