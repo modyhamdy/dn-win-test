@@ -1,0 +1,269 @@
+name: lic-fixed
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'رابط المثبت'
+        required: true
+      version:
+        description: 'رقم النسخة'
+        required: true
+      mode:
+        description: 'apply أو read'
+        required: false
+        default: 'apply'
+
+permissions:
+  contents: read
+
+jobs:
+  lic:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download and install
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = "$env:RUNNER_TEMP\setup.exe"
+          Invoke-WebRequest -Uri '${{ inputs.url }}' -OutFile $setup -UseBasicParsing
+          "INFO | نُزّل المثبت | $([math]::Round((Get-Item $setup).Length/1MB,1)) ميجا"
+          $target = "$env:RUNNER_TEMP\dn-app"
+          $p = Start-Process -FilePath $setup -ArgumentList '/S', "/D=$target" -Wait -PassThru
+          "INFO | تركيب صامت | exit=$($p.ExitCode)"
+          Get-ChildItem $target -Filter '*.exe' -File | ForEach-Object { "INFO | exe | $($_.Name) · $($_.VersionInfo.ProductVersion)" }
+
+      - name: Pin install id (harness only, logged)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $target = "$env:RUNNER_TEMP\dn-app"
+          $exe = Get-ChildItem $target -Filter '*.exe' -File | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
+          Start-Process -FilePath $exe.FullName | Out-Null
+          Start-Sleep -Seconds 15
+          Get-Process | Where-Object { $_.ProcessName -like '*Digital*' -or $_.ProcessName -like '*nerve*' } | Stop-Process -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 3
+          $roots = @("$env:APPDATA", "$env:LOCALAPPDATA", "$env:PROGRAMDATA", $target, "$env:USERPROFILE")
+          $found = @()
+          foreach ($r in $roots) { $found += Get-ChildItem -Path $r -Recurse -Filter 'install.json' -File -ErrorAction SilentlyContinue | Select-Object -First 5 }
+          "INFO | عدد ملفات install.json: $($found.Count)"
+          foreach ($f in $found) { "FOUND | $($f.FullName) | $($f.Length) bytes" }
+          $fixed = 'DN-E897E-F88FD-FA4EF-AE090'
+          foreach ($f in $found) {
+            try {
+              $j = Get-Content $f.FullName -Raw | ConvertFrom-Json
+              $old = $j.iid
+              "HARNESS | تثبيت الـiid عشان قياس مسار النجاح في الواجهة | كان: $old | بقى: $fixed | ملف: $($f.FullName)"
+              $j | Add-Member -NotePropertyName iid -NotePropertyValue $fixed -Force
+              ($j | ConvertTo-Json -Depth 10) | Set-Content -Path $f.FullName -Encoding UTF8
+              $chk = (Get-Content $f.FullName -Raw | ConvertFrom-Json).iid
+              "VERIFY | $($f.FullName) iid=$chk"
+            } catch { "WARN | فشل تعديل $($f.FullName): $($_.Exception.Message)" }
+          }
+
+      - name: Launch with devtools port
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $target = "$env:RUNNER_TEMP\dn-app"
+          $exe = Get-ChildItem $target -Filter '*.exe' -File | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
+          if (-not $exe) { throw "FAIL | مفيش exe" }
+          Start-Process -FilePath $exe.FullName -ArgumentList '--remote-debugging-port=9222'
+          $ok = $false
+          for ($i=0; $i -lt 60; $i++) { try { $r = Invoke-WebRequest 'http://127.0.0.1:9222/json/version' -UseBasicParsing -TimeoutSec 2; "INFO | devtools $($r.StatusCode)"; $ok = $true; break } catch { Start-Sleep -Seconds 1 } }
+          if (-not $ok) { throw "FAIL | مفيش ديباج" }
+
+      - name: License screen
+        shell: pwsh
+        env:
+          LIC_TOKEN: ${{ secrets.LIC_TOKEN }}
+          LIC_TOKEN2: ${{ secrets.LIC_TOKEN2 }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          npm init -y | Out-Null
+          npm install playwright-core --no-audit --no-fund 2>&1 | Select-Object -Last 1
+          @'
+          const { chromium } = require("playwright-core");
+          const fs = require("fs");
+          const path = require("path");
+          const out = path.join(process.cwd(), "lic");
+          fs.mkdirSync(out, { recursive: true });
+          const TOKEN = process.env.LIC_TOKEN2 || "";
+          const MODE = process.env.MODE || "apply";
+          (async () => {
+            const browser = await chromium.connectOverCDP("http://127.0.0.1:9222");
+            const ctx = browser.contexts()[0];
+            let page = ctx.pages().find(p => !p.url().startsWith("devtools://")) || ctx.pages()[0];
+            await page.waitForLoadState("domcontentloaded").catch(()=>{});
+            await page.waitForTimeout(7000);
+            const cons = [];
+            page.on("console", m => { if (m.type() === "error" || m.type() === "warning") cons.push(m.type() + ":" + m.text().slice(0,200)); });
+            page.on("pageerror", e => cons.push("pageerror:" + String(e).slice(0,200)));
+            page.on("dialog", async d => { cons.push("dialog:" + d.message()); await d.dismiss().catch(()=>{}); });
+            const text = () => page.evaluate(() => (document.body.innerText||"").replace(/\s+/g," "));
+            const shot = async (n) => { await page.screenshot({ path: path.join(out, n + ".png") }); console.log("shot", n); };
+            const press = async (labels) => {
+              for (const L of labels) {
+                const b = page.locator(`button:has-text("${L}")`).first();
+                if (await b.count()) { try { await b.click({ timeout: 4000 }); return L; } catch(e){} }
+              }
+              return null;
+            };
+            const clickText = (lab, exact) => page.evaluate(([l, ex]) => {
+              const els = Array.from(document.querySelectorAll('a,button,div,span,li,label'));
+              const cand = els.filter(e => { const t = (e.textContent||"").trim(); return ex ? t === l : t.includes(l); });
+              if (!cand.length) return false;
+              const el = cand[cand.length-1];
+              el.scrollIntoView({ block: "center" });
+              el.click();
+              return true;
+            }, [lab, exact]);
+            for (let i=0;i<8;i++) {
+              const t = await text();
+              const inputs = await page.locator("input").count();
+              console.log("iter", i, "inputs", inputs, "head:", t.slice(0,100));
+              if (t.includes("اتفاقية الترخيص")) {
+                const cbs = page.locator('input[type=checkbox]');
+                for (let k=0;k<await cbs.count();k++){ try { if (!(await cbs.nth(k).isChecked())) await cbs.nth(k).click({force:true}); } catch(e){} }
+                await page.waitForTimeout(500);
+                console.log("lic agree:", await press(["أوافق","موافق","متابعة"]));
+                await page.waitForTimeout(4000); continue;
+              }
+              if (t.includes("إنشاء حساب المالك")) {
+                const ins = page.locator("input:not([type=checkbox])");
+                if (await ins.count() >= 4) { await ins.nth(0).fill("صيدلية الاختبار"); await ins.nth(1).fill("اختبار ويندوز"); await ins.nth(2).fill("owner"); await ins.nth(3).fill("Test12345"); }
+                console.log("first-run:", await press(["ابدأ","Start"]));
+                await page.waitForTimeout(7000); continue;
+              }
+              if (t.includes("مفتاح الاسترداد")) {
+                const cbs2 = page.locator('input[type=checkbox]');
+                for (let k=0;k<await cbs2.count();k++){ try { if (!(await cbs2.nth(k).isChecked())) await cbs2.nth(k).click({force:true}); } catch(e){} }
+                await page.waitForTimeout(400);
+                console.log("recovery:", await press(["متابعة","Continue"]));
+                await page.waitForTimeout(5000); continue;
+              }
+              if (t.includes("تسجيل الدخول")) {
+                const ins2 = page.locator("input:not([type=checkbox])");
+                if (await ins2.count() >= 2) { await ins2.nth(0).fill("owner"); await ins2.nth(1).fill("Test12345"); }
+                try { await ins2.nth(1).press("Enter"); } catch(e) { await press(["دخول"]); }
+                await page.waitForTimeout(12000); continue;
+              }
+              break;
+            }
+            await shot("00-main");
+            const dismiss = async () => {
+              for (let k=0;k<3;k++) {
+                const t = await text();
+                if (!t.includes("مفتاح الاسترداد")) return;
+                const cbs = page.locator('input[type=checkbox]');
+                for (let j=0;j<await cbs.count();j++){ try { if (!(await cbs.nth(j).isChecked())) await cbs.nth(j).click({force:true}); } catch(e){} }
+                await page.waitForTimeout(300);
+                console.log("dismiss recovery:", await press(["متابعة","Continue"]));
+                await page.waitForTimeout(2500);
+              }
+            };
+            await dismiss();
+            // open النظام then الترخيص
+            console.log("nav sys:", await clickText("النظام", true));
+            await page.waitForTimeout(2800);
+            console.log("open lic:", await clickText("الترخيص", false));
+            await page.waitForTimeout(3500);
+            await shot("01-license-screen");
+            const before = await page.evaluate(() => {
+              const t = (document.body.innerText||"");
+              const ids = t.match(/DN-[A-Z0-9]{2,}(-[A-Z0-9]{2,})+/g) || [];
+              const el = document.querySelector("#licid") || document.querySelector("[id*=lic][id*=id]");
+              const st = {};
+              for (const s of ["معرّف التثبيت","الحالة","الباقة","ينتهي"]) {
+                const i = t.indexOf(s);
+                st[s] = i >= 0 ? t.slice(i, i + 60).replace(/\s+/g," ") : null;
+              }
+              return { ids: Array.from(new Set(ids)).slice(0,5), inputVal: el ? (el.value || el.textContent || "") : null, st, ta: !!document.querySelector("#lictok") };
+            });
+            console.log("BEFORE:", JSON.stringify(before));
+            fs.writeFileSync(path.join(out, "before.json"), JSON.stringify(before, null, 1));
+            const attempt = async (label, tk) => {
+              await dismiss();
+              let fillRes = "none";
+              try {
+                if (tk.startsWith("TYPE:")) { await page.locator("#lictok").fill(""); await page.locator("#lictok").click(); await page.locator("#lictok").type(tk.slice(5), { delay: 2 }); fillRes = "typed:" + (await page.locator("#lictok").inputValue()).length; }
+                else { await page.locator("#lictok").fill(tk, { timeout: 5000 }); fillRes = "ok:" + (await page.locator("#lictok").inputValue()).length; }
+              }
+              catch (e) { fillRes = "err:" + e.message.split("\n")[0]; }
+              const beforeT = await text();
+              let clicked = "none";
+              try {
+                const btn = page.locator('button:has-text("تفعيل")').first();
+                if (await btn.count()) { await btn.click({ timeout: 5000 }); clicked = "real-click"; }
+                else clicked = "no-button";
+              } catch (e) { clicked = "click-err:" + e.message.split("\n")[0]; }
+              await page.waitForTimeout(6000);
+              await dismiss();
+              await page.evaluate(() => window.scrollTo(0,0));
+              await page.waitForTimeout(400);
+              const afterT = await text();
+              const dialogs = await page.evaluate(() => Array.from(document.querySelectorAll('[class*=toast],[role=status],[class*=notif],[class*=modal],[class*=alert]')).map(e => (e.textContent||"").trim()).filter(Boolean).slice(0,5));
+              const st = {};
+              for (const k of ["الحالة","الباقة","ينتهي"]) { const i = afterT.indexOf(k); st[k] = i >= 0 ? afterT.slice(i, i + 70) : null; }
+              const rec = { label, fill: fillRes, clicked, changed: beforeT !== afterT, status: st, dialogs, console: cons.slice(-6), extra: afterT === beforeT ? null : afterT.slice(0, 400) };
+              console.log("ATTEMPT:", JSON.stringify(rec));
+              await shot("try-" + label);
+              return rec;
+            };
+            const results = [];
+            if (MODE === "multi2") {
+              results.push(await attempt("a-empty", ""));
+              results.push(await attempt("b-typed", "TYPE:" + (process.env.LIC_TOKEN2 || "")));
+              results.push(await attempt("c-typed-cit01", "TYPE:" + TOKEN));
+              fs.writeFileSync(path.join(out, "attempts.json"), JSON.stringify(results, null, 1));
+            }
+            if (MODE === "multi") {
+              results.push(await attempt("1-garbage", "XYZ-not-a-token"));
+              results.push(await attempt("2-otherdevice", process.env.LIC_TOKEN2 || ""));
+              results.push(await attempt("3-cit01", TOKEN));
+              fs.writeFileSync(path.join(out, "attempts.json"), JSON.stringify(results, null, 1));
+            }
+            if (MODE === "apply") {
+              let filled = "none";
+              try { await page.locator("#lictok").fill(TOKEN, { timeout: 5000 }); filled = "locator-fill:" + (await page.locator("#lictok").inputValue()).length; }
+              catch (e) { filled = "fill-err:" + e.message.split("\n")[0]; }
+              console.log("TOKEN FILL:", filled);
+              await shot("02-token-filled");
+              const clicked = await page.evaluate(() => {
+                try { if (typeof licApplyUI === "function") { licApplyUI(); return "licApplyUI()"; } } catch(e) { return "err:" + e.message; }
+                const b = Array.from(document.querySelectorAll("button,a,div,span")).find(e => (e.textContent||"").includes("تفعيل"));
+                if (b) { b.click(); return "click:" + (b.textContent||"").trim().slice(0,30); }
+                return "not-found";
+              });
+              console.log("APPLY:", clicked);
+              await page.waitForTimeout(8000);
+              await shot("03-after-apply");
+              await dismiss();
+              await page.waitForTimeout(2000);
+              await shot("04-after-dismiss");
+              const after = await page.evaluate(() => {
+                const t = (document.body.innerText||"");
+                const st = {};
+                for (const s of ["معرّف التثبيت","الحالة","الباقة","ينتهي","تم تفعيل","هذا الكود","خطأ","فشل"]) {
+                  const i = t.indexOf(s);
+                  st[s] = i >= 0 ? t.slice(i, i + 90).replace(/\s+/g," ") : null;
+                }
+                const toast = Array.from(document.querySelectorAll('[class*=toast],[role=status],[class*=notif]')).map(e => (e.textContent||"").trim()).filter(Boolean).slice(0,4);
+                return { st, toast };
+              });
+              console.log("AFTER:", JSON.stringify(after));
+              fs.writeFileSync(path.join(out, "after.json"), JSON.stringify(after, null, 1));
+            }
+            await browser.close();
+          })().catch(e => { console.error("ERR", e); process.exit(1); });
+          '@ | Out-File -FilePath lic.js -Encoding utf8
+          node lic.js
+
+      - name: Upload artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lic
+          path: lic
+          if-no-files-found: warn
