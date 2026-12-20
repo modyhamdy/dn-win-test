@@ -129,9 +129,16 @@ jobs:
           $exeNow = Get-ChildItem -Path $target -Filter '*.exe' -File | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
           if (-not $exeNow) { "FAIL | SCR-310 — مفيش exe قبل الرجوع"; exit 1 }
           # بصمة القاعدة قبل الرجوع: أي ملف .db/.json في مجلد الداتا أو جنب الـexe
+          # مجلدات داتا بتاعتنا بس — مش ProgramData كله (ملفات Defender المقفولة كانت بتفشّل الخطوة قبل أي قياس)
+          $dataDirs = @($target)
+          foreach ($root in @($env:APPDATA, $env:PROGRAMDATA, $env:LOCALAPPDATA)) {
+            $dataDirs += Get-ChildItem -Path $root -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'Digital.*Nerve|digital-nerve' } | Select-Object -ExpandProperty FullName
+          }
           $before = @()
-          foreach ($root in @($target, $env:APPDATA, $env:PROGRAMDATA)) {
-            $before += Get-ChildItem -Path $root -Recurse -File -Include '*.db', '*.json' -ErrorAction SilentlyContinue | ForEach-Object { "$($_.FullName)|$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)" }
+          foreach ($d in $dataDirs) {
+            $before += Get-ChildItem -Path $d -Recurse -File -Include '*.db', '*.json' -ErrorAction SilentlyContinue | ForEach-Object {
+              try { "$($_.FullName)|$((Get-FileHash $_.FullName -Algorithm SHA256 -ErrorAction Stop).Hash)" } catch { "$($_.FullName)|unreadable" }
+            }
           }
           "INFO | SCR-310 — قبل الرجوع | نسخة=$($exeNow.VersionInfo.ProductVersion) · ملفات داتا=$($before.Count)"
           Start-Process -FilePath "$dir\old.exe" -ArgumentList '/S', "/D=$target" -Wait
@@ -142,7 +149,7 @@ jobs:
           if ($verAfter -like "*$('${{ inputs.old_version }}')*") { "PASS | SCR-310 — النسخة اللي على القرص بعد الرجوع هي القديمة | $verAfter" }
           else { "FAIL | SCR-310 — بعد تركيب القديم فوق الجديد، النسخة على القرص $verAfter مش القديمة $('${{ inputs.old_version }}')" }
           $lost = 0; $changed = 0
-          foreach ($b in $before) { $p = ($b -split '\|')[0]; if (-not (Test-Path $p)) { $lost++ } elseif ((Get-FileHash $p -Algorithm SHA256).Hash -ne ($b -split '\|')[1]) { $changed++ } }
+          foreach ($b in $before) { $p = ($b -split '\|')[0]; if (-not (Test-Path $p)) { $lost++ } else { try { if ((Get-FileHash $p -Algorithm SHA256 -ErrorAction Stop).Hash -ne ($b -split '\|')[1]) { $changed++ } } catch {} } }
           if ($before.Count -eq 0) { "SKIP | SCR-310 — مفيش ملف داتا قبل الرجوع (البرنامج ما اشتغلش على الجهاز ده)" }
           elseif ($lost -eq 0 -and $changed -eq 0) { "PASS | SCR-310 — ملفات الداتا كلها زي ما هي بعد الرجوع | $($before.Count) ملف" }
           else { "FAIL | SCR-310 — الرجوع أثّر على الداتا | ضاع $lost · اتغيّر $changed من $($before.Count)" }
@@ -165,3 +172,11 @@ jobs:
           $out = "$env:RUNNER_TEMP\desktop.png"
           $bmp.Save($out, [System.Drawing.Imaging.ImageFormat]::Png)
           "INFO | لقطة سطح المكتب | $out"
+
+      - name: 'رفع لقطة سطح المكتب'
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gates-desktop
+          path: ${{ runner.temp }}/desktop.png
+          if-no-files-found: warn
