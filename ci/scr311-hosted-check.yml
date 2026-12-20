@@ -1,0 +1,262 @@
+name: scr311
+
+# SCR-311 measurement on a real Windows machine (GitHub hosted, public repo = free minutes).
+# Old installer (0.1.75, no fix) -> marker files in the program folder -> new installer (0.1.76+, has the fix).
+# Measures: does the marker survive, is upgrade-backup cleaned, installer exit code, and the two failure
+# paths (locked file, no space) plus the install-fail.json record the app reads on next start.
+
+on:
+  workflow_dispatch:
+    inputs:
+      old_url:
+        description: old installer url (no fix)
+        required: true
+        default: https://cloud.digitalnerveofficial.com/download/Digital-Nerve-Setup-0.1.75.exe
+      new_url:
+        description: new installer url (has the fix)
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  upgrade-keeps-marker:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - name: Install the OLD version silently (default folder, the real upgrade path)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = "$env:RUNNER_TEMP\old.exe"
+          Invoke-WebRequest -Uri '${{ inputs.old_url }}' -OutFile $setup -UseBasicParsing
+          "INFO | old setup bytes = $((Get-Item $setup).Length)"
+          $p = Start-Process -FilePath $setup -ArgumentList '/S' -Wait -PassThru
+          "INFO | OLD install exit = $($p.ExitCode)"
+          $dir = 'C:\Program Files\Digital Nerve'
+          "INFO | old dir exists = $(Test-Path $dir)"
+          if (-not (Test-Path $dir)) { throw "old install did not create $dir" }
+          $exe = Get-ChildItem $dir -Filter '*.exe' -File | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
+          "INFO | app exe = $($exe.Name) version = $($exe.VersionInfo.FileVersion)"
+
+      - name: Put marker files the installer does not own
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = 'C:\Program Files\Digital Nerve'
+          Set-Content -Path "$dir\dn-marker-scr311.txt" -Value 'SCR-311 marker: must survive an upgrade' -Encoding ascii
+          New-Item -ItemType Directory -Force -Path "$dir\dn-extra" | Out-Null
+          Set-Content -Path "$dir\dn-extra\nested.txt" -Value 'nested marker' -Encoding ascii
+          Set-Content -Path "$dir\dn-old-leftover.dll" -Value 'pretend old dll' -Encoding ascii
+          Get-ChildItem $dir -Recurse -File | ForEach-Object { $_.FullName.Substring($dir.Length + 1) } | Sort-Object | Set-Content "$env:RUNNER_TEMP\before.txt"
+          "INFO | files before = $((Get-Content "$env:RUNNER_TEMP\before.txt").Count)"
+          "INFO | folder size MB = $([math]::Round(((Get-ChildItem $dir -Recurse -File | Measure-Object Length -Sum).Sum/1MB),1))"
+
+      - name: Install the NEW version over it, silently
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = "$env:RUNNER_TEMP\new.exe"
+          Invoke-WebRequest -Uri '${{ inputs.new_url }}' -OutFile $setup -UseBasicParsing
+          "INFO | new setup bytes = $((Get-Item $setup).Length)"
+          $sw = [System.Diagnostics.Stopwatch]::StartNew()
+          $p = Start-Process -FilePath $setup -ArgumentList '/S' -Wait -PassThru
+          $sw.Stop()
+          "MEASURED | NEW install exit = $($p.ExitCode) in $([math]::Round($sw.Elapsed.TotalSeconds,1))s"
+          "MEASURED | exit code is the headline number: 0 = the upgrade ran"
+
+      - name: Measure what survived
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = 'C:\Program Files\Digital Nerve'
+          $marker = "$dir\dn-marker-scr311.txt"
+          $nested = "$dir\dn-extra\nested.txt"
+          $leftover = "$dir\dn-old-leftover.dll"
+          "MEASURED | marker survived        = $(Test-Path $marker)"
+          "MEASURED | nested marker survived = $(Test-Path $nested)"
+          "MEASURED | leftover dll survived  = $(Test-Path $leftover)"
+          if (Test-Path $marker) { "INFO | marker text = $((Get-Content $marker) -join ' ')" }
+          $backup = 'C:\ProgramData\DigitalNerve\upgrade-backup'
+          $backupExists = Test-Path $backup
+          $backupCount = 0
+          if ($backupExists) { $backupCount = (Get-ChildItem $backup -Recurse -File -ErrorAction SilentlyContinue).Count }
+          "MEASURED | upgrade-backup left behind = $backupExists (files = $backupCount)"
+          $fail = 'C:\ProgramData\DigitalNerve\data\update\install-fail.json'
+          "MEASURED | install-fail.json present = $(Test-Path $fail)"
+          if (Test-Path $fail) { "INFO | install-fail = $((Get-Content $fail -Raw) -replace '\s+',' ')" }
+          Get-ChildItem $dir -Recurse -File | ForEach-Object { $_.FullName.Substring($dir.Length + 1) } | Sort-Object | Set-Content "$env:RUNNER_TEMP\after.txt"
+          $before = Get-Content "$env:RUNNER_TEMP\before.txt"
+          $after = Get-Content "$env:RUNNER_TEMP\after.txt"
+          $gone = Compare-Object $before $after | Where-Object SideIndicator -eq '<=' | ForEach-Object InputObject
+          "MEASURED | files that disappeared = $($gone.Count)"
+          if ($gone) { "INFO | gone: $($gone -join ', ')" }
+          $exe = Get-ChildItem $dir -Filter '*.exe' -File | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
+          "INFO | version now = $($exe.VersionInfo.FileVersion)"
+          "VERDICT | $(if ((Test-Path $marker) -and (Test-Path $nested) -and (Test-Path $leftover)) { 'PASS - every file the installer did not write is still there' } else { 'FAIL - the upgrade deleted files it did not write (SCR-311 still live in this build)' })"
+
+      - name: Does the app still start and run after the upgrade
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = 'C:\Program Files\Digital Nerve'
+          $exe = Get-ChildItem $dir -Filter '*.exe' -File | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
+          Start-Process -FilePath $exe.FullName -ArgumentList '--remote-debugging-port=9222'
+          $ok = $false
+          for ($i=0; $i -lt 60; $i++) { try { Invoke-WebRequest 'http://127.0.0.1:9222/json/version' -UseBasicParsing -TimeoutSec 2 | Out-Null; $ok = $true; break } catch { Start-Sleep -Seconds 1 } }
+          "MEASURED | app started after upgrade = $ok"
+          if (-not $ok) { throw 'app did not start after the upgrade' }
+          npm init -y | Out-Null
+          npm install playwright-core --no-audit --no-fund 2>&1 | Select-Object -Last 1
+          $js = @(
+            'const { chromium } = require("playwright-core");'
+            '(async () => {'
+            '  const b = await chromium.connectOverCDP("http://127.0.0.1:9222");'
+            '  const ctx = b.contexts()[0];'
+            '  const page = ctx.pages().find(p => !p.url().startsWith("devtools://")) || ctx.pages()[0];'
+            '  await page.waitForTimeout(6000);'
+            '  const t = (await page.evaluate(() => document.body.innerText || "")).replace(/\s+/g, " ");'
+            '  console.log("MEASURED | app text after upgrade (400) = " + t.slice(0, 400));'
+            '})().catch(e => { console.log("WARN | " + e.message); process.exit(0); });'
+          ) -join "`n"
+          Set-Content -Path "$env:RUNNER_TEMP\read.js" -Value $js -Encoding utf8
+          node "$env:RUNNER_TEMP\read.js"
+
+  locked-file:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    needs: upgrade-keeps-marker
+    steps:
+      - name: Install the OLD version, add a marker, then lock a file in the folder
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = "$env:RUNNER_TEMP\old.exe"
+          Invoke-WebRequest -Uri '${{ inputs.old_url }}' -OutFile $setup -UseBasicParsing
+          $p = Start-Process -FilePath $setup -ArgumentList '/S' -Wait -PassThru
+          "INFO | OLD install exit = $($p.ExitCode)"
+          $dir = 'C:\Program Files\Digital Nerve'
+          Set-Content -Path "$dir\dn-marker-scr311.txt" -Value 'SCR-311 marker: must survive a failed upgrade' -Encoding ascii
+          Set-Content -Path "$dir\dn-locked.bin" -Value 'held open with no sharing' -Encoding ascii
+          # a second process holds the file with FileShare.None so robocopy cannot read it
+          $holder = @(
+            'param($f, $secs)'
+            '$fs = [System.IO.File]::Open($f, "Open", "ReadWrite", "None")'
+            'Start-Sleep -Seconds $secs'
+            '$fs.Close()'
+          ) -join "`n"
+          Set-Content "$env:RUNNER_TEMP\hold.ps1" $holder -Encoding utf8
+          Start-Process -FilePath 'powershell.exe' -ArgumentList '-NoProfile','-File',"$env:RUNNER_TEMP\hold.ps1","$dir\dn-locked.bin",'420' -WindowStyle Hidden
+          Start-Sleep -Seconds 4
+          try { [System.IO.File]::Open("$dir\dn-locked.bin",'Open','ReadWrite','None').Close(); "WARN | the lock did not take" } catch { "INFO | lock is held (a second open fails)" }
+
+      - name: Install the NEW version over it - expect a refusal, not a wipe
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = "$env:RUNNER_TEMP\new.exe"
+          Invoke-WebRequest -Uri '${{ inputs.new_url }}' -OutFile $setup -UseBasicParsing
+          $p = Start-Process -FilePath $setup -ArgumentList '/S' -Wait -PassThru
+          "MEASURED | exit code with a locked file = $($p.ExitCode) (1 = it refused instead of wiping)"
+          $dir = 'C:\Program Files\Digital Nerve'
+          "MEASURED | marker still there = $(Test-Path "$dir\dn-marker-scr311.txt")"
+          $fail = 'C:\ProgramData\DigitalNerve\data\update\install-fail.json'
+          "MEASURED | install-fail.json present = $(Test-Path $fail)"
+          if (Test-Path $fail) { "MEASURED | install-fail = $((Get-Content $fail -Raw) -replace '\s+',' ')" }
+          $backup = 'C:\ProgramData\DigitalNerve\upgrade-backup'
+          "MEASURED | partial backup kept = $(Test-Path $backup)"
+
+      - name: Does the app show the failure sentence on next start
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = 'C:\Program Files\Digital Nerve'
+          $exe = Get-ChildItem $dir -Filter '*.exe' -File | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
+          Start-Process -FilePath $exe.FullName -ArgumentList '--remote-debugging-port=9223'
+          $ok = $false
+          for ($i=0; $i -lt 60; $i++) { try { Invoke-WebRequest 'http://127.0.0.1:9223/json/version' -UseBasicParsing -TimeoutSec 2 | Out-Null; $ok = $true; break } catch { Start-Sleep -Seconds 1 } }
+          "MEASURED | app started = $ok"
+          if (-not $ok) { throw 'app did not start' }
+          npm init -y | Out-Null
+          npm install playwright-core --no-audit --no-fund 2>&1 | Select-Object -Last 1
+          $js = @(
+            'const { chromium } = require("playwright-core");'
+            '(async () => {'
+            '  const b = await chromium.connectOverCDP("http://127.0.0.1:9223");'
+            '  const ctx = b.contexts()[0];'
+            '  const page = ctx.pages().find(p => !p.url().startsWith("devtools://")) || ctx.pages()[0];'
+            '  await page.waitForTimeout(8000);'
+            '  const t = (await page.evaluate(() => document.body.innerText || "")).replace(/\s+/g, " ");'
+            '  const hit = /التحديث|المثبت|install/i.test(t);'
+            '  console.log("MEASURED | failure sentence shown = " + hit);'
+            '  console.log("MEASURED | first 600 chars = " + t.slice(0, 600));'
+            '  await page.screenshot({ path: "failbox.png" });'
+            '})().catch(e => { console.log("WARN | " + e.message); process.exit(0); });'
+          ) -join "`n"
+          Set-Content -Path "$env:RUNNER_TEMP\readfail.js" -Value $js -Encoding utf8
+          node "$env:RUNNER_TEMP\readfail.js"
+          if (Test-Path 'failbox.png') { "INFO | screenshot failbox.png saved" }
+
+      - name: Upload the screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: scr311-failbox
+          path: failbox.png
+          if-no-files-found: warn
+
+  no-space:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    needs: upgrade-keeps-marker
+    steps:
+      - name: Make a small disk, install the OLD version on it
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vhd = "$env:RUNNER_TEMP\small.vhdx"
+          @"
+          create vdisk file="$vhd" maximum=1400 type=expandable
+          select vdisk file="$vhd"
+          attach vdisk
+          create partition primary
+          format fs=ntfs quick label=DNSMALL
+          assign letter=D
+          "@ | Set-Content "$env:RUNNER_TEMP\dp.txt" -Encoding ascii
+          diskpart /s "$env:RUNNER_TEMP\dp.txt" | Out-String | Write-Output
+          Start-Sleep -Seconds 3
+          "INFO | D: free MB = $([math]::Round((Get-PSDrive D).Free/1MB))"
+          $setup = "$env:RUNNER_TEMP\old.exe"
+          Invoke-WebRequest -Uri '${{ inputs.old_url }}' -OutFile $setup -UseBasicParsing
+          $p = Start-Process -FilePath $setup -ArgumentList '/S','/D=D:\DN' -Wait -PassThru
+          "INFO | OLD install exit = $($p.ExitCode)"
+          $sizeMB = [math]::Round(((Get-ChildItem 'D:\DN' -Recurse -File | Measure-Object Length -Sum).Sum/1MB),1)
+          "INFO | D:\DN size MB = $sizeMB"
+          $needMB = [math]::Round($sizeMB * 1.3, 1)
+          $freeMB = [math]::Round((Get-PSDrive D).Free/1MB, 1)
+          "INFO | needs about $needMB MB free, has $freeMB MB"
+          if ($freeMB -lt $needMB) { "INFO | already too small - good" } else {
+            $fillMB = [math]::Ceiling($freeMB - ($needMB / 2))
+            "INFO | filling $fillMB MB to leave less than the requirement"
+            $f = 'D:\fill.bin'
+            $fs = [System.IO.File]::Create($f)
+            $fs.SetLength($fillMB * 1MB)
+            $fs.Close()
+            "INFO | D: free now MB = $([math]::Round((Get-PSDrive D).Free/1MB))"
+          }
+          Set-Content -Path 'D:\DN\dn-marker-scr311.txt' -Value 'SCR-311 marker on a nearly full disk' -Encoding ascii
+
+      - name: Install the NEW version on the nearly full disk - expect NO_SPACE, not a wipe
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = "$env:RUNNER_TEMP\new.exe"
+          Invoke-WebRequest -Uri '${{ inputs.new_url }}' -OutFile $setup -UseBasicParsing
+          $p = Start-Process -FilePath $setup -ArgumentList '/S','/D=D:\DN' -Wait -PassThru
+          "MEASURED | exit code with no space = $($p.ExitCode) (1 = it refused instead of wiping)"
+          "MEASURED | marker still there = $(Test-Path 'D:\DN\dn-marker-scr311.txt')"
+          $fail = 'C:\ProgramData\DigitalNerve\data\update\install-fail.json'
+          "MEASURED | install-fail.json present = $(Test-Path $fail)"
+          if (Test-Path $fail) { "MEASURED | install-fail = $((Get-Content $fail -Raw) -replace '\s+',' ')" }
+          "MEASURED | app still installed = $(Test-Path 'D:\DN')"
+          $exe = Get-ChildItem 'D:\DN' -Filter '*.exe' -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
+          if ($exe) { "INFO | version still on disk = $($exe.VersionInfo.FileVersion)" }
