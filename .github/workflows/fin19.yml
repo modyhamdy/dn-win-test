@@ -1,0 +1,349 @@
+name: fin19
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: installer url
+        required: true
+      version:
+        description: version
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  f:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - name: Download and install
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = "$env:RUNNER_TEMP\setup.exe"
+          Invoke-WebRequest -Uri '${{ inputs.url }}' -OutFile $setup -UseBasicParsing
+          $target = "$env:RUNNER_TEMP\dn-app"
+          $p = Start-Process -FilePath $setup -ArgumentList '/S', "/D=$target" -Wait -PassThru
+          "INFO | install exit=$($p.ExitCode)"
+
+      - name: Launch with devtools port
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $target = "$env:RUNNER_TEMP\dn-app"
+          $exe = Get-ChildItem $target -Filter '*.exe' -File | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
+          Start-Process -FilePath $exe.FullName -ArgumentList '--remote-debugging-port=9222'
+          $ok = $false
+          for ($i=0; $i -lt 60; $i++) { try { Invoke-WebRequest 'http://127.0.0.1:9222/json/version' -UseBasicParsing -TimeoutSec 2 | Out-Null; $ok = $true; break } catch { Start-Sleep -Seconds 1 } }
+          if (-not $ok) { throw "no devtools" }
+
+      - name: Seed products and one sale, then measure 10 screens
+        shell: pwsh
+        run: |
+          npm init -y | Out-Null
+          npm install playwright-core --no-audit --no-fund 2>&1 | Select-Object -Last 1
+          @'
+
+          const { chromium } = require("playwright-core");
+          const fs = require("fs");
+          const path = require("path");
+          const out = path.join(process.cwd(), "m7");
+          fs.mkdirSync(out, { recursive: true });
+          (async () => {
+            const browser = await chromium.connectOverCDP("http://127.0.0.1:9222");
+            const ctx = browser.contexts()[0];
+            let page = ctx.pages().find(p => !p.url().startsWith("devtools://")) || ctx.pages()[0];
+            await page.waitForLoadState("domcontentloaded").catch(()=>{});
+            await page.waitForTimeout(7000);
+            const bodyText = () => page.evaluate(() => (document.body.innerText||"").replace(/\s+/g," "));
+            const press = async (labels) => {
+              for (const L of labels) {
+                const b = page.locator('button:has-text("' + L + '")').first();
+                if (await b.count()) { try { await b.click({ timeout: 4000 }); return L; } catch(e){} }
+              }
+              return null;
+            };
+            const dismiss = async () => {
+              for (let k=0;k<3;k++) {
+                const t = await bodyText();
+                if (!t.includes("مفتاح الاسترداد")) return;
+                const cbs = page.locator("input[type=checkbox]");
+                for (let j=0;j<await cbs.count();j++){ try { if (!(await cbs.nth(j).isChecked())) await cbs.nth(j).click({force:true}); } catch(e){} }
+                await page.waitForTimeout(300); await press(["متابعة","Continue"]); await page.waitForTimeout(2500);
+              }
+            };
+            for (let i=0;i<9;i++) {
+              const t = await bodyText();
+              if (t.includes("اتفاقية الترخيص")) {
+                const cbs = page.locator("input[type=checkbox]");
+                for (let k=0;k<await cbs.count();k++){ try { if (!(await cbs.nth(k).isChecked())) await cbs.nth(k).click({force:true}); } catch(e){} }
+                await page.waitForTimeout(400); await press(["أوافق","موافق","متابعة"]); await page.waitForTimeout(4000); continue;
+              }
+              if (t.includes("إنشاء حساب المالك")) {
+                const ins = page.locator("input:not([type=checkbox])");
+                if (await ins.count() >= 4) { await ins.nth(0).fill("صيدلية الاختبار"); await ins.nth(1).fill("اختبار ويندوز"); await ins.nth(2).fill("owner"); await ins.nth(3).fill("Test12345"); }
+                await press(["ابدأ","Start"]); await page.waitForTimeout(7000); continue;
+              }
+              if (t.includes("مفتاح الاسترداد")) { await dismiss(); continue; }
+              if (t.includes("تسجيل الدخول")) {
+                const ins2 = page.locator("input:not([type=checkbox])");
+                if (await ins2.count() >= 2) { await ins2.nth(0).fill("owner"); await ins2.nth(1).fill("Test12345"); }
+                try { await ins2.nth(1).press("Enter"); } catch(e) { await press(["دخول"]); }
+                await page.waitForTimeout(11000); continue;
+              }
+              break;
+            }
+            await dismiss();
+            const steps = [];
+            const note = (o) => { steps.push(o); console.log("STEP:", JSON.stringify(o).slice(0, 600)); };
+            // ---- seed 3 products via the app's own dialog
+            const seeds = [
+              { name: "باراسيتامول 500 مجم", barcode: "100000000001", price: 25, cost: 18 },
+              { name: "أموكسيسيلين 500 مجم", barcode: "100000000002", price: 40, cost: 29 },
+              { name: "فيتامين سي 1000", barcode: "100000000003", price: 15, cost: 9 }
+            ];
+            for (const s of seeds) {
+              try {
+                await page.evaluate((o) => { try { go("inv"); } catch(e){} try { prodDlg(null, o); } catch(e){ console.error("dlg:" + e.message); } }, s);
+                await page.waitForTimeout(2200);
+                const modalText = await page.evaluate(() => {
+                  const m = document.querySelector("#mok") ? document.querySelector("#mok").closest("div") : null;
+                  return m ? (m.innerText||"").replace(/\s+/g," ").slice(0, 200) : "no-modal";
+                });
+                const clicked = await page.evaluate(() => {
+                  const b = document.querySelector("#mok");
+                  if (!b) return "no-mok";
+                  b.click();
+                  return "mok";
+                });
+                await page.waitForTimeout(2500);
+                note({ step: "add-product", name: s.name, modalText, clicked });
+                await page.screenshot({ path: path.join(out, "70-add-" + s.barcode + ".png") });
+              } catch (e) { note({ step: "add-err", name: s.name, err: String(e).slice(0, 200) }); }
+            }
+            const after = await page.evaluate(() => ({ products: DB.products.length, ids: DB.products.map(p => p.id), names: DB.products.map(p => p.name) }));
+            note({ step: "products", after });
+            // ---- open shift then one sale
+            try {
+              await page.evaluate(() => { try { go("shift"); } catch(e){} });
+              await page.waitForTimeout(2500);
+              await page.screenshot({ path: path.join(out, "71-shift.png") });
+              const shiftOpen = await page.evaluate(() => {
+                try { if (typeof openShiftAny === "function" && openShiftAny()) return "already-open"; } catch(e){}
+                try { openShift(); return "dialog"; } catch(e) { return "err:" + e.message; }
+              });
+              note({ step: "shift-dialog", shiftOpen });
+              await page.waitForTimeout(2200);
+              const shiftOk = await page.evaluate(() => {
+                const b = document.querySelector("#mok");
+                if (b) { b.click(); return "mok"; }
+                return "no-mok";
+              });
+              await page.waitForTimeout(3000);
+              note({ step: "shift-ok", shiftOk, state: await page.evaluate(() => { try { return openShiftAny() ? "open" : "closed"; } catch(e) { return "err"; } }) });
+              await page.screenshot({ path: path.join(out, "72-after-shift.png") });
+            } catch (e) { note({ step: "shift-err", err: String(e).slice(0, 200) }); }
+            try {
+              const sale = await page.evaluate(() => {
+                const r = {};
+                try { go("pos"); } catch(e) { r.go = String(e); }
+                const p = DB.products[0];
+                if (!p) return { err: "no-product" };
+                try { addCart(p.id); r.added = p.id; } catch(e) { r.addErr = String(e).slice(0, 120); }
+                try { r.cartLen = (typeof cart !== "undefined" && cart) ? cart.length : null; } catch(e) { r.cartLen = "err"; }
+                return r;
+              });
+                          note({ step: "cart", sale });
+          await page.waitForTimeout(2000);
+          const okBtn = await press(["موافق","OK"]);
+          note({ step: "cart-confirm", okBtn });
+          await page.waitForTimeout(1500);
+          const bc = page.locator("input[type=text]").first();
+          if (await bc.count()) { try { await bc.fill("100000000001"); await page.waitForTimeout(1200); await bc.press("Enter"); } catch(e){} }
+          await page.waitForTimeout(1800);
+          await press(["موافق","OK"]);
+          await page.waitForTimeout(1500);
+          const labels = await page.evaluate(() => Array.from(document.querySelectorAll("button,a,div[class*=btn],span[class*=btn]")).map(e => (e.textContent||"").trim()).filter(t => t && t.length < 20));
+          note({ step: "labels", labels: labels.slice(0, 60) });
+          const countNow = await page.evaluate(() => { try { return document.body.innerText.match(/العدد\s*(\d+)/) ? document.body.innerText.match(/العدد\s*(\d+)/)[1] : null; } catch(e) { return null; } });
+          note({ step: "item-count", countNow });
+          await page.screenshot({ path: path.join(out, "73-cart.png") });
+                              const done1 = await press(["إتمام البيع"]);
+          note({ step: "finish-click", done1 });
+          await page.waitForTimeout(2800);
+          await page.screenshot({ path: path.join(out, "74-pay-dialog.png") });
+          const modalInfo = await page.evaluate(() => {
+            const els = Array.from(document.querySelectorAll("div"));
+            const scrollers = els.filter(e => e.scrollHeight > e.clientHeight + 40 && e.clientHeight > 150);
+            const best = scrollers.sort((x,y) => y.scrollHeight - x.scrollHeight)[0];
+            if (!best) return { found: false };
+            best.scrollTop = best.scrollHeight;
+            return { found: true, sh: best.scrollHeight, ch: best.clientHeight };
+          });
+          note({ step: "modal-scroll", modalInfo });
+          await page.waitForTimeout(1200);
+          await page.screenshot({ path: path.join(out, "75-modal-scrolled.png") });
+          const cands = await page.evaluate(() => {
+            const out = [];
+            const all = Array.from(document.querySelectorAll("*"));
+            for (const e of all) {
+              if (!e.offsetParent) continue;
+              const r = e.getBoundingClientRect();
+              if (r.y < window.innerHeight - 220) continue;
+              if (r.width < 60 || r.height < 20) continue;
+              const t = (e.textContent||"").trim();
+              if (t.length > 24) continue;
+              const tag = e.tagName.toLowerCase();
+              const cls = String(e.className||"");
+              if (!/button|input|btn|ok|confirm|save|primary/.test(tag + " " + cls) && !/حفظ|تأكيد|دفع|إتمام|موافق/.test(t)) continue;
+              out.push({ tag, cls: cls.slice(0,30), t, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width) });
+            }
+            return out.slice(0, 25);
+          });
+          note({ step: "bottom-candidates", cands });
+          let sold = await page.evaluate(() => DB.sales.length);
+          // attempt A: click confirm-looking element at modal bottom
+          if (sold === 0) {
+            const clickedA = await page.evaluate(() => {
+              const all = Array.from(document.querySelectorAll("input[type=submit],input[type=button],[role=button],button,div[class*=btn],div[class*=ok],div[class*=confirm],div[class*=save]"));
+              const vis = all.filter(e => e.offsetParent && /حفظ|تأكيد|دفع|إتمام|موافق|تم/.test((e.textContent||e.value||"")));
+              const el = vis[vis.length-1];
+              if (!el) return "none";
+              el.scrollIntoView({ block: "end" });
+              el.click();
+              return (el.tagName + ":" + ((el.textContent||el.value||"").trim().slice(0,20)));
+            });
+            await page.waitForTimeout(3000);
+            sold = await page.evaluate(() => DB.sales.length);
+            note({ step: "attemptA", clickedA, sold });
+            await page.screenshot({ path: path.join(out, "76-after-A.png") });
+          }
+          // attempt B: Enter in cash field
+          if (sold === 0) {
+            const resB = await page.evaluate(() => {
+              const ins = Array.from(document.querySelectorAll("input")).filter(e => e.offsetParent);
+              const cash = ins.find(e => String(e.value) === "25") || ins[0];
+              if (!cash) return "no-input";
+              cash.focus();
+              const ev = new KeyboardEvent("keydown", { key: "Enter", keyCode: 13, which: 13, bubbles: true });
+              cash.dispatchEvent(ev);
+              return "enter-sent";
+            });
+            await page.waitForTimeout(1500);
+            try { await page.keyboard.press("Enter"); } catch(e) {}
+            await page.waitForTimeout(2500);
+            sold = await page.evaluate(() => DB.sales.length);
+            note({ step: "attemptB", resB, sold });
+            await page.screenshot({ path: path.join(out, "77-after-B.png") });
+          }
+          // attempt C: taller viewport then click bottom-most button
+          if (sold === 0) {
+            let resize = "skipped";
+            try { await page.setViewportSize({ width: 1024, height: 1100 }); resize = "ok"; } catch(e) { resize = "err:" + e.message.split("\n")[0]; }
+            await page.waitForTimeout(1500);
+            const clickedC = await page.evaluate(() => {
+              const all = Array.from(document.querySelectorAll("button,input[type=submit],input[type=button],[role=button],div[class*=btn]")).filter(e => e.offsetParent);
+              const vis = all.filter(e => /حفظ|تأكيد|دفع|إتمام|موافق|تم/.test((e.textContent||e.value||"")));
+              const el = vis[vis.length-1];
+              if (!el) return "none";
+              el.click();
+              return (el.tagName + ":" + ((el.textContent||el.value||"").trim().slice(0,20)));
+            });
+            await page.waitForTimeout(3000);
+            sold = await page.evaluate(() => DB.sales.length);
+            note({ step: "attemptC", resize, clickedC, sold });
+            await page.screenshot({ path: path.join(out, "78-after-C.png") });
+          }
+          note({ step: "sale-done", sales: sold });note({ step: "sales", sales: await page.evaluate(() => DB.sales.length), state: await page.evaluate(() => { try { return openShiftAny() ? "open" : "closed"; } catch(e) { return "err"; } }) });
+          } catch (e) { note({ step: "sale-err", err: String(e).slice(0, 200) }); }  fs.writeFileSync(path.join(out, "steps.json"), JSON.stringify(steps, null, 1));
+            // ---- measure the 10 finance screens by clicking their titles in their sections
+            const TARGETS = [
+              ["pnl_detail", "الأرباح والخسائر", "الإدارة المالية"],
+              ["profit_detail", "ربحية", "الإدارة المالية"],
+              ["suprep", "كشف حساب المورد", "المشتريات والموردون"],
+              ["pur", "تقرير المشتريات", "الإدارة المالية"],
+              ["purlist", "سجل فواتير المشتريات", "المشتريات والموردون"],
+              ["sd_detail", "المبيعات اليومي", "الإدارة المالية"],
+              ["rx_hourly", "بالساعة", "الإدارة المالية"],
+              ["journal", "اليومية", "الإدارة المالية"],
+              ["insdiff", "فروق", "الإدارة المالية"],
+              ["rep_detail", "تقرير فواتير المبيعات", "الإدارة المالية"]
+            ];
+            const ALLLABELS = await page.evaluate(() => {
+              const els = Array.from(document.querySelectorAll("a,button,div,span,li"));
+              const out = [];
+              for (const e of els) {
+                if (!e.offsetParent) continue;
+                const t = (e.textContent||"").trim();
+                if (t.length < 4 || t.length > 60) continue;
+                out.push(t);
+              }
+              return Array.from(new Set(out)).slice(0, 120);
+            });
+            fs.writeFileSync(path.join(out, "labels.json"), JSON.stringify(ALLLABELS, null, 1));
+            console.log("LABELS:", JSON.stringify(ALLLABELS).slice(0, 2500));
+          const results = [];
+            for (const [view, title, section] of TARGETS) {
+              let rec = { view, title, section };
+              try {
+                await dismiss();
+                const r = await page.evaluate(([sec, t]) => {
+                  const els = Array.from(document.querySelectorAll("a,button,div,span,li"));
+                  const s = els.filter(e => (e.textContent||"").trim() === sec);
+                  if (s.length) s[s.length-1].click();
+                  return "sec";
+                }, [section, title]);
+                await page.waitForTimeout(2200);
+                const hit = await page.evaluate((t) => {
+                  const els = Array.from(document.querySelectorAll("a,button,div,span,li"));
+                  const c = els.filter(e => (e.textContent||"").trim().includes(t) && (e.textContent||"").trim().length < 60);
+                  if (!c.length) return false;
+                  const el = c[c.length-1];
+                  el.scrollIntoView({ block: "center" });
+                  el.click();
+                  return true;
+                }, title);
+                rec.clicked = hit;
+                await page.waitForTimeout(3200);
+                await dismiss();
+                const c = await page.evaluate(() => {
+                  const aside = document.querySelector("aside");
+                  let best = null, bestLen = 0;
+                  document.querySelectorAll("div,section,main,article").forEach(e => {
+                    if (aside && (e === aside || aside.contains(e))) return;
+                    const r = e.getBoundingClientRect();
+                    if (r.width < 380 || r.height < 150) return;
+                    const t = (e.innerText||"").trim();
+                    if (t.length > bestLen) { bestLen = t.length; best = e; }
+                  });
+                  return (best ? best.innerText : (document.body.innerText||"")).replace(/\s+/g," ");
+                });
+                rec.len = c.length;
+                const money = c.match(/-?\d[\d,]*\.\d{2}/g) || [];
+                rec.moneyTotal = money.length;
+                rec.moneyNonZero = money.filter(x => !/^-?0(\.0+)?$/.test(x.replace(/,/g,""))).length;
+                rec.sample = money.slice(0, 10);
+                rec.head = c.slice(0, 260);
+                rec.error = /خطأ|تعذر|فشل|Error/i.test(c);
+                rec.emptyish = /لا توجد بيانات|لا توجد سجلات|لا توجد نتائج|لا توجد حركات|لا توجد فواتير/.test(c);
+                await page.screenshot({ path: path.join(out, "80-" + view + ".png") });
+              } catch (e) { rec.err = String(e).slice(0, 200); }
+              results.push(rec);
+              console.log("VIEW:", JSON.stringify({ v: view, clicked: rec.clicked, len: rec.len, money: rec.moneyTotal, nz: rec.moneyNonZero, err: rec.error, empty: rec.emptyish, sample: (rec.sample||[]).slice(0,4) }));
+            }
+            fs.writeFileSync(path.join(out, "views.json"), JSON.stringify(results, null, 1));
+            await browser.close();
+          })().catch(e => { console.error("ERR", String(e).slice(0, 400)); process.exit(1); });
+
+          '@ | Out-File -FilePath m7.js -Encoding utf8
+          node m7.js
+
+      - name: Upload artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m7
+          path: m7
+          if-no-files-found: warn
