@@ -10,7 +10,7 @@ on:
         description: 'رقم النسخة'
         required: true
       sha256:
-        description: 'sha256 المتوقع للمثبت (إلزامي للتحقق)'
+        description: 'sha256 المتوقع'
         required: false
         default: ''
 
@@ -52,79 +52,86 @@ jobs:
           for ($i=0; $i -lt 60; $i++) {
             try { $r = Invoke-WebRequest 'http://127.0.0.1:9222/json/version' -UseBasicParsing -TimeoutSec 2; "INFO | devtools شغّال | $($r.StatusCode)"; $ok = $true; break } catch { Start-Sleep -Seconds 1 }
           }
-          if (-not $ok) { "FAIL | البرنامج ما فتحش منفذ الديباج 9222 خلال ٦٠ ثانية"; Get-Process | Where-Object { $_.ProcessName -like '*Nerve*' } | Format-Table -AutoSize | Out-String; exit 1 }
-          Invoke-WebRequest 'http://127.0.0.1:9222/json/list' -UseBasicParsing | Select-Object -ExpandProperty Content | Out-File "$env:RUNNER_TEMP\targets.json" -Encoding utf8
-          Get-Content "$env:RUNNER_TEMP\targets.json" -Raw | Select-Object -First 1
+          if (-not $ok) { "FAIL | البرنامج ما فتحش منفذ الديباج 9222 خلال ٦٠ ثانية"; exit 1 }
 
-      - name: Screenshot every screen
+      - name: Walk the app and screenshot every screen
         shell: pwsh
         run: |
           npm init -y | Out-Null
-          npm install playwright-core --no-audit --no-fund 2>&1 | Select-Object -Last 2
+          npm install playwright-core --no-audit --no-fund 2>&1 | Select-Object -Last 1
           @'
           const { chromium } = require("playwright-core");
           const fs = require("fs");
           const path = require("path");
           const out = path.join(process.cwd(), "shots");
           fs.mkdirSync(out, { recursive: true });
+          const log = [];
           (async () => {
             const browser = await chromium.connectOverCDP("http://127.0.0.1:9222");
             const ctx = browser.contexts()[0];
             let page = ctx.pages().find(p => !p.url().startsWith("devtools://")) || ctx.pages()[0];
             if (!page) page = await ctx.waitForEvent("page");
             await page.waitForLoadState("domcontentloaded").catch(()=>{});
-            await page.waitForTimeout(9000);
-            const shot = async (n) => { const f = path.join(out, n + ".png"); await page.screenshot({ path: f }); console.log("shot:", f); };
-            await shot("00-start");
-            // accept the license agreement, then continue to the main window
-            try {
-              const cb = page.locator('input[type=checkbox]').first();
-              if (await cb.count()) { await cb.check({ timeout: 4000 }).catch(async () => { await cb.click({ timeout: 4000 }); }); }
-              await page.waitForTimeout(1200);
-              await shot("01-license-accepted");
-              const btn = page.locator('button:has-text("متابعة"), button:has-text("موافق"), button:has-text("Continue"), button:has-text("Agree")').first();
-              if (await btn.count()) { await btn.click({ timeout: 4000 }); }
-              await page.waitForTimeout(6000);
-              await shot("02-after-continue");
-              // first-run owner setup: pharmacy name, your name, username, password
-              const inputs = page.locator('input');
-              const n = await inputs.count();
-              console.log("inputs on first-run:", n);
-              if (n >= 4) {
-                await inputs.nth(0).fill("صيدلية الاختبار");
-                await inputs.nth(1).fill("اختبار ويندوز");
-                await inputs.nth(2).fill("owner");
-                await inputs.nth(3).fill("Test12345");
-                await shot("03-first-run-filled");
-                const start = page.locator('button:has-text("ابدأ")').first();
-                if (await start.count()) { await start.click({ timeout: 5000 }); }
-                await page.waitForTimeout(9000);
-                await shot("04-after-start");
+            await page.waitForTimeout(8000);
+            let n = 0;
+            const shot = async (name) => { const f = path.join(out, String(n).padStart(2,"0") + "-" + name + ".png"); n++; await page.screenshot({ path: f }); log.push({ shot: path.basename(f) }); };
+            const state = async (label) => {
+              const s = await page.evaluate(() => ({ url: location.href, title: document.title, text: (document.body.innerText||"").replace(/\s+/g," ").slice(0,700), inputs: document.querySelectorAll("input").length, buttons: document.querySelectorAll("button").length }));
+              log.push({ step: label, ...s });
+              console.log("STEP", label, "| inputs", s.inputs, "| buttons", s.buttons, "| text:", s.text.slice(0,160));
+              return s;
+            };
+            const clickAny = async (patterns) => {
+              for (const p of patterns) {
+                const el = page.locator(p).first();
+                if (await el.count()) { try { await el.click({ timeout: 4000 }); return p; } catch {} }
               }
-              const vt = await page.evaluate(() => {
-                const t = document.body.innerText || "";
-                const m = t.match(/\b\d+\.\d+\.\d+\b/g);
-                return m ? m.slice(0, 5) : [];
-              });
-              console.log("version strings on screen:", JSON.stringify(vt));
-            } catch (e) { console.log("license/first-run step:", e.message.split("\n")[0]); }
-            const info = await page.evaluate(() => ({
-              url: location.href,
-              title: document.title,
-              text: (document.body.innerText || "").slice(0, 1500),
-              clickables: Array.from(document.querySelectorAll("a,button,[role=button],[role=tab],[role=menuitem]"))
-                .map((e, i) => ({ i, tag: e.tagName, t: (e.innerText || e.getAttribute("aria-label") || e.title || "").trim().slice(0, 60) }))
-                .filter(x => x.t).slice(0, 120)
-            }));
-            fs.writeFileSync(path.join(out, "dom.json"), JSON.stringify(info, null, 1));
-            console.log("title:", info.title, "url:", info.url, "clickables:", info.clickables.length);
+              return null;
+            };
+            await shot("start");
+            await state("start");
+
+            // 1) license
+            const cb = page.locator('input[type=checkbox]').first();
+            if (await cb.count()) { try { await cb.check({ timeout: 4000 }); } catch { try { await cb.click({ timeout: 4000 }); } catch {} } }
+            await page.waitForTimeout(1000);
+            await clickAny(['button:has-text("متابعة")','button:has-text("موافق")','button:has-text("Continue")','button:has-text("Agree")']);
+            await page.waitForTimeout(5000);
+            await shot("after-license");
+            await state("after-license");
+
+            // 2) first-run owner setup
+            const ins = page.locator("input");
+            if (await ins.count() >= 4) {
+              await ins.nth(0).fill("صيدلية الاختبار");
+              await ins.nth(1).fill("اختبار ويندوز");
+              await ins.nth(2).fill("owner");
+              await ins.nth(3).fill("Test12345");
+              await shot("first-run-filled");
+              await clickAny(['button:has-text("ابدأ")','button:has-text("Start")']);
+              await page.waitForTimeout(8000);
+              await shot("after-start");
+              await state("after-start");
+            }
+
+            // 3) recovery key
+            const cb2 = page.locator('input[type=checkbox]').first();
+            if (await cb2.count()) { try { await cb2.check({ timeout: 4000 }); } catch { try { await cb2.click({ timeout: 4000 }); } catch {} } }
+            await page.waitForTimeout(800);
+            await clickAny(['button:has-text("متابعة")','button:has-text("Continue")']);
+            await page.waitForTimeout(12000);
+            await shot("main-window");
+            const main = await state("main-window");
+            fs.writeFileSync(path.join(out, "main-window.json"), JSON.stringify(main, null, 1));
+
+            // 4) walk the navigation
+            const sels = ["nav a","nav button","aside a","aside button",".sidebar a",".sidebar button","[role=tab]","[data-screen]","[data-route]"];
             let done = 0;
-            const sels = ["nav a", "nav button", "aside a", "aside button", ".sidebar a", ".sidebar button", "[role=tab]", "[data-screen]", "[data-route]"];
             for (const sel of sels) {
-              const n = await page.locator(sel).count();
-              if (!n) continue;
-              console.log("selector", sel, "count", n);
-              for (let i = 0; i < Math.min(n, 40); i++) {
+              const c = await page.locator(sel).count();
+              if (!c) continue;
+              log.push({ selector: sel, count: c });
+              for (let i = 0; i < Math.min(c, 40); i++) {
                 const el = page.locator(sel).nth(i);
                 let label = "";
                 try { label = (await el.innerText({ timeout: 1200 })).trim().slice(0, 40); } catch {}
@@ -132,17 +139,19 @@ jobs:
                   if (!(await el.isVisible())) continue;
                   await el.click({ timeout: 3000 });
                   await page.waitForTimeout(2500);
+                  await shot(label.replace(/[^\p{L}\p{N}]+/gu, "_").slice(0,28) || "screen");
                   done++;
-                  await shot(String(done).padStart(2, "0") + "-" + (label.replace(/[^\p{L}\p{N}]+/gu, "_").slice(0, 28) || "screen"));
-                } catch (e) { console.log("skip", sel, i, label, e.message.split("\n")[0]); }
+                } catch (e) { log.push({ skip: sel, i, label, err: e.message.split("\n")[0] }); }
               }
               if (done > 0) break;
             }
+            log.push({ total_screens: done });
             console.log("total screens:", done);
+            fs.writeFileSync(path.join(out, "walk.json"), JSON.stringify(log, null, 1));
             await browser.close();
-          })().catch(e => { console.error(e); process.exit(1); });
-          '@ | Out-File -FilePath shoot.js -Encoding utf8
-          node shoot.js
+          })().catch(e => { console.error(e); fs.writeFileSync(path.join(out, "walk-error.txt"), String(e)); process.exit(1); });
+          '@ | Out-File -FilePath walk.js -Encoding utf8
+          node walk.js
           Get-ChildItem shots | Select-Object Name, Length
 
       - name: Publish screenshots
@@ -152,7 +161,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add shots
-          git commit -m "shots: app screens ${{ inputs.version }} run $env:GITHUB_RUN_ID [skip ci]"
+          git commit -m "shots: ${{ inputs.version }} walk run $env:GITHUB_RUN_ID [skip ci]"
           git pull --rebase --autostash origin main
           git push origin HEAD:main
 
