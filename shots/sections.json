@@ -6,7 +6,9 @@
    "badges": {
     "ready": 0,
     "partial": 0,
-    "soon": 0
+    "soon": 0,
+    "hints": 0,
+    "glyphs": 0
    },
    "openedReal": 0
   },
@@ -16,7 +18,9 @@
    "badges": {
     "ready": 0,
     "partial": 0,
-    "soon": 0
+    "soon": 0,
+    "hints": 0,
+    "glyphs": 0
    },
    "openedReal": 0
   },
@@ -26,7 +30,9 @@
    "badges": {
     "ready": 0,
     "partial": 0,
-    "soon": 0
+    "soon": 0,
+    "hints": 0,
+    "glyphs": 0
    },
    "openedReal": 0
   },
@@ -91,7 +97,9 @@
    "badges": {
     "ready": 22,
     "partial": 0,
-    "soon": 2
+    "soon": 2,
+    "hints": 0,
+    "glyphs": 0
    },
    "openedReal": 5
   },
@@ -156,7 +164,9 @@
    "badges": {
     "ready": 13,
     "partial": 0,
-    "soon": 1
+    "soon": 1,
+    "hints": 0,
+    "glyphs": 0
    },
    "openedReal": 5
   },
@@ -221,7 +231,9 @@
    "badges": {
     "ready": 45,
     "partial": 4,
-    "soon": 0
+    "soon": 0,
+    "hints": 0,
+    "glyphs": 0
    },
    "openedReal": 5
   },
@@ -286,7 +298,9 @@
    "badges": {
     "ready": 8,
     "partial": 0,
-    "soon": 0
+    "soon": 0,
+    "hints": 0,
+    "glyphs": 0
    },
    "openedReal": 5
   },
@@ -351,7 +365,9 @@
    "badges": {
     "ready": 16,
     "partial": 0,
-    "soon": 0
+    "soon": 0,
+    "hints": 0,
+    "glyphs": 0
    },
    "openedReal": 5
   },
@@ -416,7 +432,9 @@
    "badges": {
     "ready": 7,
     "partial": 1,
-    "soon": 0
+    "soon": 0,
+    "hints": 0,
+    "glyphs": 0
    },
    "openedReal": 5
   },
@@ -481,7 +499,9 @@
    "badges": {
     "ready": 8,
     "partial": 0,
-    "soon": 2
+    "soon": 2,
+    "hints": 0,
+    "glyphs": 0
    },
    "openedReal": 5
   },
@@ -546,7 +566,9 @@
    "badges": {
     "ready": 5,
     "partial": 2,
-    "soon": 4
+    "soon": 4,
+    "hints": 0,
+    "glyphs": 0
    },
    "openedReal": 5
   },
@@ -611,7 +633,9 @@
    "badges": {
     "ready": 10,
     "partial": 5,
-    "soon": 0
+    "soon": 0,
+    "hints": 0,
+    "glyphs": 0
    },
    "openedReal": 5
   },
@@ -621,7 +645,9 @@
    "badges": {
     "ready": 0,
     "partial": 0,
-    "soon": 0
+    "soon": 0,
+    "hints": 0,
+    "glyphs": 0
    },
    "openedReal": 0
   }
