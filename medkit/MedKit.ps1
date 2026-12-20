@@ -232,6 +232,7 @@ function Invoke-MedKit {
         GateResults = @(); GateVerdict = ''; Gate = $null; ImportWritten = $false; ImportNote = ''
         EngineKind = ''; EngineAccess = ''; SqlcmdFound = $false; SqlcmdPath = ''; EngineInventory = @()
         SkippedTables = @()
+        TableRowCounts = @{}
     }
 
     if ($Simulate) { $ctx.Mode = 'simulate' }
@@ -371,6 +372,45 @@ function Invoke-MedKit {
             # ---- 4. export -------------------------------------------------
             $tables = @(Get-ProviderTables -Provider $provider)
             Write-Log "Found $($tables.Count) tables"
+
+            # ---- 3c. the big table decision ---------------------------------
+            # One table can be most of the pharmacy's rows (Item_Daily_Stock is 83%).
+            # Count first, then let the person decide whether to wait for it, and say
+            # in the manifest exactly what was left out.
+            $rowCounts = @{}
+            $countSw = [System.Diagnostics.Stopwatch]::StartNew()
+            foreach ($t in $tables) {
+                try {
+                    $rowCounts[$t.Name] = [int64](Get-SqlScalar -Provider $provider -Query ("SELECT COUNT_BIG(*) FROM [$($t.Schema)].[$($t.Name)]") -Timeout 600)
+                } catch { $rowCounts[$t.Name] = -1 }
+            }
+            $countSw.Stop()
+            $totalKnown = 0
+            foreach ($k in $rowCounts.Keys) { if ($rowCounts[$k] -gt 0) { $totalKnown += $rowCounts[$k] } }
+            Write-Log ("Counted {0} tables in {1:N1}s: {2:N0} rows in total" -f $tables.Count, $countSw.Elapsed.TotalSeconds, $totalKnown)
+            $ctx.TableRowCounts = $rowCounts
+
+            if (-not $SkipTable -and $SkipTablesOverRows -le 0) {
+                $bigOnes = @($tables | Where-Object { $rowCounts[$_.Name] -ge 1500000 } | Sort-Object -Property @{ Expression = { $rowCounts[$_.Name] } } -Descending)
+                if ($bigOnes.Count -gt 0) {
+                    $desc = ($bigOnes | ForEach-Object { "$($_.Name) ($('{0:N0}' -f $rowCounts[$_.Name]) صف)" }) -join ' · '
+                    $canAsk = (-not $NoGui) -and $script:IsWin
+                    if ($canAsk) { try { Add-Type -AssemblyName System.Windows.Forms -ErrorAction Stop } catch { $canAsk = $false } }
+                    if ($canAsk) {
+                        $answer = [System.Windows.Forms.MessageBox]::Show(
+                            ("فيه جداول كبيرة: $desc`n`nتحب تستناهم وتصدّرهم؟`n`nلو قلت «لأ» هيتم استثناؤهم، والتقرير هيقول إنهم اتستثنوا."),
+                            'الميديكال كيت - الجداول الكبيرة',
+                            [System.Windows.Forms.MessageBoxButtons]::YesNo,
+                            [System.Windows.Forms.MessageBoxIcon]::Question)
+                        if ($answer -ne [System.Windows.Forms.DialogResult]::Yes) {
+                            $SkipTable = @($bigOnes | ForEach-Object { $_.Name })
+                            Write-Log ("User chose to skip: " + ($SkipTable -join ', ')) 'WARN'
+                        }
+                    } else {
+                        Write-Log ("Big tables in this backup: $desc (use -SkipTable <name> to leave them out)") 'WARN'
+                    }
+                }
+            }
             $index = New-Object System.Collections.ArrayList
             $total = 0
             $n = 0
