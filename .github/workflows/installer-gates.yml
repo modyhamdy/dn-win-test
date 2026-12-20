@@ -130,10 +130,13 @@ jobs:
           if ($asarAfter -and $asarAfter -ne $asarBefore) { "INFO | SCR-311 — app.asar اتغيّر بعد الترقية (متوقع) | $($asarBefore.Substring(0,8)) → $($asarAfter.Substring(0,8))" }
           elseif ($asarAfter -eq $asarBefore -and $asarBefore) { throw "FAIL | SCR-311 — app.asar ما اتغيّرش بعد تركيب نسخة جديدة (الترقية ما وصلتش؟)" }
           $dbLost = 0; $dbChanged = 0
+          # اجمع كل الملفات من كل مجلدات الداتا الأول، وبعدين قارن — قبل كده كان بيقارن ملفات كل مجلد
+          # بقائمة المجلد التاني، فأي ملف في مجلد غير الأول كان بيتحسب «اتغيّر» وهو زي ما هو.
+          $now = @()
           foreach ($d in $dataDirs) {
-            $now = Get-ChildItem -Path $d -Recurse -File -Include '*.db', '*.json' -ErrorAction SilentlyContinue | ForEach-Object { "$($_.FullName)|$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)" }
-            foreach ($b in $dbBefore) { if (-not ($now -contains $b)) { $p = ($b -split '\|')[0]; if (Test-Path $p) { $dbChanged++ } else { $dbLost++ } } }
+            $now += Get-ChildItem -Path $d -Recurse -File -Include '*.db', '*.json' -ErrorAction SilentlyContinue | ForEach-Object { "$($_.FullName)|$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)" }
           }
+          foreach ($b in $dbBefore) { if (-not ($now -contains $b)) { $p = ($b -split '\|')[0]; if (Test-Path $p) { $dbChanged++ } else { $dbLost++ } } }
           foreach ($b in $dbBefore) { if (-not ($now -contains $b)) { $pp = ($b -split '\|')[0]; $h0 = ($b -split '\|')[1]; $h1 = if (Test-Path $pp) { (Get-FileHash $pp -Algorithm SHA256 -ErrorAction SilentlyContinue).Hash } else { 'MISSING' }; "INFO | SCR-311 — فرق داتا | $pp · قبل=$($h0.Substring(0,12)) · بعد=$(if($h1){$h1.Substring(0,12)}else{'unreadable'}) · موجود=$(Test-Path $pp)" } }
           if ($dbBefore.Count -eq 0) { "SKIP | SCR-311 — مفيش مجلد داتا قبل الترقية، فمفيش ملف نقيس عليه (البرنامج لسه ما اشتغلش)" }
           elseif ($dbLost -eq 0 -and $dbChanged -eq 0) { "PASS | SCR-311 — مجلد الداتا ما اتأثرش | $($dbBefore.Count) ملف زي ما هو" }
