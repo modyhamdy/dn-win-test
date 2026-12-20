@@ -1,0 +1,191 @@
+name: fin12
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: installer url
+        required: true
+      version:
+        description: version
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  f:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download and install
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = "$env:RUNNER_TEMP\setup.exe"
+          Invoke-WebRequest -Uri '${{ inputs.url }}' -OutFile $setup -UseBasicParsing
+          $target = "$env:RUNNER_TEMP\dn-app"
+          $p = Start-Process -FilePath $setup -ArgumentList '/S', "/D=$target" -Wait -PassThru
+          "INFO | install exit=$($p.ExitCode)"
+
+      - name: Launch with devtools port
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $target = "$env:RUNNER_TEMP\dn-app"
+          $exe = Get-ChildItem $target -Filter '*.exe' -File | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
+          Start-Process -FilePath $exe.FullName -ArgumentList '--remote-debugging-port=9222'
+          $ok = $false
+          for ($i=0; $i -lt 60; $i++) { try { Invoke-WebRequest 'http://127.0.0.1:9222/json/version' -UseBasicParsing -TimeoutSec 2 | Out-Null; $ok = $true; break } catch { Start-Sleep -Seconds 1 } }
+          if (-not $ok) { throw "no devtools" }
+
+      - name: Seed product and measure 10 views by go()
+        shell: pwsh
+        run: |
+          npm init -y | Out-Null
+          npm install playwright-core --no-audit --no-fund 2>&1 | Select-Object -Last 1
+          @'
+
+          const { chromium } = require("playwright-core");
+          const fs = require("fs");
+          const path = require("path");
+          const out = path.join(process.cwd(), "m5");
+          fs.mkdirSync(out, { recursive: true });
+          const VIEWS = ["pnl_detail","profit_detail","suprep","pur","purlist","sd_detail","rx_hourly","journal","insdiff","rep_detail"];
+          (async () => {
+            const browser = await chromium.connectOverCDP("http://127.0.0.1:9222");
+            const ctx = browser.contexts()[0];
+            let page = ctx.pages().find(p => !p.url().startsWith("devtools://")) || ctx.pages()[0];
+            await page.waitForLoadState("domcontentloaded").catch(()=>{});
+            await page.waitForTimeout(7000);
+            const bodyText = () => page.evaluate(() => (document.body.innerText||"").replace(/\s+/g," "));
+            const press = async (labels) => {
+              for (const L of labels) {
+                const b = page.locator('button:has-text("' + L + '")').first();
+                if (await b.count()) { try { await b.click({ timeout: 4000 }); return L; } catch(e){} }
+              }
+              return null;
+            };
+            const dismiss = async () => {
+              for (let k=0;k<3;k++) {
+                const t = await bodyText();
+                if (!t.includes("مفتاح الاسترداد")) return;
+                const cbs = page.locator("input[type=checkbox]");
+                for (let j=0;j<await cbs.count();j++){ try { if (!(await cbs.nth(j).isChecked())) await cbs.nth(j).click({force:true}); } catch(e){} }
+                await page.waitForTimeout(300); await press(["متابعة","Continue"]); await page.waitForTimeout(2500);
+              }
+            };
+            for (let i=0;i<9;i++) {
+              const t = await bodyText();
+              if (t.includes("اتفاقية الترخيص")) {
+                const cbs = page.locator("input[type=checkbox]");
+                for (let k=0;k<await cbs.count();k++){ try { if (!(await cbs.nth(k).isChecked())) await cbs.nth(k).click({force:true}); } catch(e){} }
+                await page.waitForTimeout(400); await press(["أوافق","موافق","متابعة"]); await page.waitForTimeout(4000); continue;
+              }
+              if (t.includes("إنشاء حساب المالك")) {
+                const ins = page.locator("input:not([type=checkbox])");
+                if (await ins.count() >= 4) { await ins.nth(0).fill("صيدلية الاختبار"); await ins.nth(1).fill("اختبار ويندوز"); await ins.nth(2).fill("owner"); await ins.nth(3).fill("Test12345"); }
+                await press(["ابدأ","Start"]); await page.waitForTimeout(7000); continue;
+              }
+              if (t.includes("مفتاح الاسترداد")) { await dismiss(); continue; }
+              if (t.includes("تسجيل الدخول")) {
+                const ins2 = page.locator("input:not([type=checkbox])");
+                if (await ins2.count() >= 2) { await ins2.nth(0).fill("owner"); await ins2.nth(1).fill("Test12345"); }
+                try { await ins2.nth(1).press("Enter"); } catch(e) { await press(["دخول"]); }
+                await page.waitForTimeout(11000); continue;
+              }
+              break;
+            }
+            await dismiss();
+            const sig = await page.evaluate(() => {
+              const names = ["go","openItem","prodDlg","stkAddProduct","addCart","posSave","openShift","openShiftAny","activeProds","save","addForm"];
+              const r = {};
+              for (const n of names) { try { r[n] = typeof window[n] === "function" ? String(window[n]).replace(/\s+/g," ").slice(0,220) : typeof window[n]; } catch(e) { r[n] = "err"; } }
+              let prodCount = null;
+              try { prodCount = typeof window.activeProds === "function" ? (window.activeProds() || []).length : null; } catch(e) { prodCount = "err:" + e.message; }
+              return { r, prodCount };
+            });
+            console.log("SIG:", JSON.stringify(sig).slice(0, 2600));
+            // --- add product via the app's own dialog
+            const seed = [];
+            try {
+              await page.evaluate(() => { try { go("inv"); } catch(e){} });
+              await page.waitForTimeout(2500);
+              await page.evaluate(() => { try { prodDlg(); } catch(e){} });
+              await page.waitForTimeout(2500);
+              await page.screenshot({ path: path.join(out, "40-prod-dialog.png") });
+              const dlgInfo = await page.evaluate(() => {
+                const mods = Array.from(document.querySelectorAll('[class*=modal],[class*=dlg],[class*=dialog],[role=dialog]'));
+                const m = mods.find(e => e.offsetParent !== null);
+                if (!m) return { found: false };
+                const fields = Array.from(m.querySelectorAll("input,select,textarea")).map(i => ({ ph: i.placeholder || "", name: i.name || i.id || "", type: i.type, lbl: (i.closest("label")||{}).innerText || "" }));
+                return { found: true, text: (m.innerText||"").replace(/\s+/g," ").slice(0, 400), fields: fields.slice(0, 14) };
+              });
+              seed.push({ step: "dialog", dlgInfo });
+              if (dlgInfo.found) {
+                const scoped = page.locator('[class*=modal]:visible, [class*=dlg]:visible, [role=dialog]:visible').first();
+                const ins = scoped.locator("input:not([type=checkbox]):not([type=file])");
+                const n = await ins.count();
+                const vals = ["باراسيتامول 500 مجم","100000000001","25","18","100","10","50"];
+                for (let k=0;k<n && k<vals.length;k++) { try { await ins.nth(k).fill(vals[k]); } catch(e){} }
+                await page.screenshot({ path: path.join(out, "41-prod-filled.png") });
+                const saveBtn = await press(["حفظ","إضافة","تأكيد"]);
+                seed.push({ step: "save", saveBtn, inputs: n });
+                await page.waitForTimeout(3000);
+                await page.screenshot({ path: path.join(out, "42-after-save.png") });
+                const cnt = await page.evaluate(() => { try { return (activeProds()||[]).length; } catch(e) { return "err"; } });
+                seed.push({ step: "prod-count", cnt });
+              }
+            } catch (e) { seed.push({ step: "seed-err", err: String(e).slice(0, 200) }); }
+            console.log("SEED:", JSON.stringify(seed).slice(0, 1500));
+            fs.writeFileSync(path.join(out, "seed.json"), JSON.stringify(seed, null, 1));
+            // --- measure the 10 views by calling go(view)
+            const results = [];
+            for (const v of VIEWS) {
+              let rec = { view: v };
+              try {
+                await dismiss();
+                const ok = await page.evaluate((vv) => { try { go(vv); return true; } catch(e) { return String(e).slice(0,120); } }, v);
+                rec.go = ok;
+                await page.waitForTimeout(3500);
+                await dismiss();
+                const c = await page.evaluate(() => {
+                  const aside = document.querySelector("aside");
+                  let best = null, bestLen = 0;
+                  document.querySelectorAll("div,section,main,article").forEach(e => {
+                    if (aside && (e === aside || aside.contains(e))) return;
+                    const r = e.getBoundingClientRect();
+                    if (r.width < 380 || r.height < 150) return;
+                    const t = (e.innerText||"").trim();
+                    if (t.length > bestLen) { bestLen = t.length; best = e; }
+                  });
+                  const t = (best ? best.innerText : (document.body.innerText||"")).replace(/\s+/g," ");
+                  return { text: t, title: document.title, url: location.href };
+                });
+                rec.len = c.text.length;
+                const money = c.text.match(/-?\d[\d,]*\.\d{2}/g) || [];
+                rec.moneyTotal = money.length;
+                rec.moneyNonZero = money.filter(x => !/^-?0(\.0+)?$/.test(x.replace(/,/g,""))).length;
+                rec.sample = money.slice(0, 10);
+                rec.head = c.text.slice(0, 300);
+                rec.error = /خطأ|تعذر|فشل|Error/i.test(c.text);
+                rec.emptyish = /لا توجد بيانات|لا توجد سجلات|لا توجد نتائج|لا توجد حركات|لا توجد فواتير/.test(c.text);
+                await page.screenshot({ path: path.join(out, "50-" + v + ".png") });
+              } catch (e) { rec.err = String(e).slice(0, 200); }
+              results.push(rec);
+              console.log("VIEW:", JSON.stringify({ v, go: rec.go, len: rec.len, money: rec.moneyTotal, nz: rec.moneyNonZero, err: rec.error, empty: rec.emptyish }));
+            }
+            fs.writeFileSync(path.join(out, "views.json"), JSON.stringify(results, null, 1));
+            await browser.close();
+          })().catch(e => { console.error("ERR", String(e).slice(0, 400)); process.exit(1); });
+
+          '@ | Out-File -FilePath m5.js -Encoding utf8
+          node m5.js
+
+      - name: Upload artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m5
+          path: m5
+          if-no-files-found: warn
