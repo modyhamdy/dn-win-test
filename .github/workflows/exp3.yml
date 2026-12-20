@@ -1,0 +1,166 @@
+name: exp3
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: installer url
+        required: true
+      version:
+        description: version
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  e:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - name: Download and install
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = "$env:RUNNER_TEMP\setup.exe"
+          Invoke-WebRequest -Uri '${{ inputs.url }}' -OutFile $setup -UseBasicParsing
+          $target = "$env:RUNNER_TEMP\dn-app"
+          $p = Start-Process -FilePath $setup -ArgumentList '/S', "/D=$target" -Wait -PassThru
+          "INFO | install exit=$($p.ExitCode)"
+
+      - name: Launch with devtools port
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $target = "$env:RUNNER_TEMP\dn-app"
+          $exe = Get-ChildItem $target -Filter '*.exe' -File | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
+          Start-Process -FilePath $exe.FullName -ArgumentList '--remote-debugging-port=9222'
+          $ok = $false
+          for ($i=0; $i -lt 60; $i++) { try { Invoke-WebRequest 'http://127.0.0.1:9222/json/version' -UseBasicParsing -TimeoutSec 2 | Out-Null; $ok = $true; break } catch { Start-Sleep -Seconds 1 } }
+          if (-not $ok) { throw "no devtools" }
+
+      - name: Trigger backup export and inspect the file
+        shell: pwsh
+        run: |
+          npm init -y | Out-Null
+          npm install playwright-core --no-audit --no-fund 2>&1 | Select-Object -Last 1
+          @'
+
+          const { chromium } = require("playwright-core");
+          const fs = require("fs");
+          const path = require("path");
+          const out = path.join(process.cwd(), "exp3");
+          fs.mkdirSync(out, { recursive: true });
+          (async () => {
+            const browser = await chromium.connectOverCDP("http://127.0.0.1:9222");
+            const ctx = browser.contexts()[0];
+            let page = ctx.pages().find(p => !p.url().startsWith("devtools://")) || ctx.pages()[0];
+            await page.waitForLoadState("domcontentloaded").catch(()=>{});
+            await page.waitForTimeout(7000);
+            const bodyText = () => page.evaluate(() => (document.body.innerText||"").replace(/\s+/g," "));
+            const press = async (labels) => {
+              for (const L of labels) {
+                const b = page.locator('button:has-text("' + L + '")').first();
+                if (await b.count()) { try { await b.click({ timeout: 4000 }); return L; } catch(e){} }
+              }
+              return null;
+            };
+            const dismiss = async () => {
+              for (let k=0;k<3;k++) {
+                const t = await bodyText();
+                if (!t.includes("مفتاح الاسترداد")) return;
+                const cbs = page.locator("input[type=checkbox]");
+                for (let j=0;j<await cbs.count();j++){ try { if (!(await cbs.nth(j).isChecked())) await cbs.nth(j).click({force:true}); } catch(e){} }
+                await page.waitForTimeout(300); await press(["متابعة","Continue"]); await page.waitForTimeout(2500);
+              }
+            };
+            for (let i=0;i<9;i++) {
+              const t = await bodyText();
+              if (t.includes("اتفاقية الترخيص")) {
+                const cbs = page.locator("input[type=checkbox]");
+                for (let k=0;k<await cbs.count();k++){ try { if (!(await cbs.nth(k).isChecked())) await cbs.nth(k).click({force:true}); } catch(e){} }
+                await page.waitForTimeout(400); await press(["أوافق","موافق","متابعة"]); await page.waitForTimeout(4000); continue;
+              }
+              if (t.includes("إنشاء حساب المالك")) {
+                const ins = page.locator("input:not([type=checkbox])");
+                if (await ins.count() >= 4) { await ins.nth(0).fill("صيدلية الاختبار"); await ins.nth(1).fill("اختبار ويندوز"); await ins.nth(2).fill("owner"); await ins.nth(3).fill("Test12345"); }
+                await press(["ابدأ","Start"]); await page.waitForTimeout(7000); continue;
+              }
+              if (t.includes("مفتاح الاسترداد")) { await dismiss(); continue; }
+              if (t.includes("تسجيل الدخول")) {
+                const ins2 = page.locator("input:not([type=checkbox])");
+                if (await ins2.count() >= 2) { await ins2.nth(0).fill("owner"); await ins2.nth(1).fill("Test12345"); }
+                try { await ins2.nth(1).press("Enter"); } catch(e) { await press(["دخول"]); }
+                await page.waitForTimeout(11000); continue;
+              }
+              break;
+            }
+            await dismiss();
+            // seed a product with a distinctive name so we can binary-search the export
+            await page.evaluate(() => { try { go("inv"); } catch(e){} try { prodDlg(null, { name: "باراسيتامول 500 مجم", barcode: "100000000009", price: 25, cost: 18 }); } catch(e){} });
+            await page.waitForTimeout(2200);
+            await page.evaluate(() => { const b = document.querySelector("#mok"); if (b) b.click(); });
+            await page.waitForTimeout(2000);
+            // seed a customer with a distinctive name
+            const cust = await page.evaluate(() => {
+              try {
+                DB.customers.push({ id: 9001, name: "عميل اختبار النسخة", phone: "01000000099", walk: false });
+                if (typeof save === "function") save();
+                if (typeof render === "function") render();
+                return "added:" + DB.customers.length;
+              } catch(e) { return "err:" + e.message; }
+            });
+            console.log("CUST:", cust);
+            // open settings and trigger backup export
+            await page.evaluate(() => { try { go("set"); } catch(e){} });
+            await page.waitForTimeout(2500);
+            await page.screenshot({ path: path.join(out, "10-settings.png") });
+            const clicked = await press(["تصدير نسخة احتياطية"]);
+            console.log("CLICK-BACKUP:", clicked);
+            await page.waitForTimeout(2500);
+            await page.screenshot({ path: path.join(out, "11-after-click.png") });
+            const modalTxt = await bodyText();
+            console.log("MODAL-HEAD:", modalTxt.slice(0, 300));
+            // try to confirm the password modal (old build: optional; new build: mandatory)
+            const pwField = page.locator('input[type=password]').first();
+            const hasPw = await pwField.count();
+            console.log("PW-FIELD:", hasPw);
+            if (hasPw) { try { await pwField.fill("Test12345"); } catch(e) {} }
+            const okd = await press(["حفظ","تأكيد","موافق","نسخ"]);
+            console.log("MODAL-OK:", okd);
+            fs.writeFileSync(path.join(out, "triggered.txt"), "triggered");
+            await browser.close();
+          })().catch(e => { console.error("ERR", String(e).slice(0, 400)); process.exit(1); });
+
+          '@ | Out-File -FilePath exp3.js -Encoding utf8
+
+          node exp3.js
+          "INFO | node done, sending ENTER to any open save dialog"
+          Add-Type -AssemblyName System.Windows.Forms
+          Start-Sleep -Seconds 2
+          try { [System.Windows.Forms.SendKeys]::SendWait("{ENTER}") } catch { "WARN | sendkeys failed" }
+          Start-Sleep -Seconds 4
+          try { [System.Windows.Forms.SendKeys]::SendWait("{ENTER}") } catch {}
+          Start-Sleep -Seconds 3
+          $dirs = @("$env:USERPROFILE\Documents", "$env:USERPROFILE\Downloads", "$env:USERPROFILE\Desktop", "$env:USERPROFILE")
+          foreach ($d in $dirs) {
+            if (Test-Path $d) {
+              Get-ChildItem $d -File -Filter "*backup*" -ErrorAction SilentlyContinue | ForEach-Object {
+                $bytes = [System.IO.File]::ReadAllBytes($_.FullName)
+                $head = -join ($bytes[0..([Math]::Min(15, $bytes.Length-1))] | ForEach-Object { if ($_ -ge 32 -and $_ -lt 127) { [char]$_ } else { '.' } })
+                $txt = [System.Text.Encoding]::UTF8.GetString($bytes)
+                $hasProd = $txt.Contains("باراسيتامول")
+                $hasCust = $txt.Contains("عميل اختبار النسخة")
+                "EXPORTFILE | $($_.FullName) | $($bytes.Length) bytes | first16=$head | hasProd=$hasProd | hasCust=$hasCust"
+              }
+            }
+          }
+
+
+      - name: Upload artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp3
+          path: exp3
+          if-no-files-found: warn
