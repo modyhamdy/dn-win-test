@@ -1,0 +1,38 @@
+[
+ {
+  "shot": "00-start.png"
+ },
+ {
+  "step": "start",
+  "url": "file:///D:/a/_temp/dn-app/resources/app.asar/app/index.html",
+  "title": "Digital Nerve",
+  "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management اتفاقية الترخيص / License Agreement اتفاقية ترخيص المستخدم النهائي - ديجيتال نيرف ⁨(Digital Nerve)⁩ حقوق النشر © 2026 Digital Nerve. جميع الحقوق محفوظة. اسم \"Digital Nerve\" وشعاره والبرنامج مملوكة لشركة ديجيتال نيرف لإدارة الصيدليات والتسويق (\"Digital Nerve\")، شركة ذات مسؤولية محدودة مصرية مؤسسة وفق القانون رقم 159 لسنة 1981، ومركزها الرئيسي الشيخ زايد، الجيزة، مصر. 1. منح الترخيص. تمنحك Digital Nerve ترخيصاً محدوداً غير حصري وغير قابل للتحويل وقابلاً للإلغاء لتثبيت البرنامج واستخدامه لصيدلية واحدة، على الأجهزة التي يغطيها كود الترخيص، وخلال مدة الترخيص. البرنامج مرخّص وليس مبيعاً. 2. الملكية. جميع الحقوق وح",
+  "inputs": 1,
+  "buttons": 3
+ },
+ {
+  "shot": "01-after-license.png"
+ },
+ {
+  "step": "after-license",
+  "url": "file:///D:/a/_temp/dn-app/resources/app.asar/app/index.html",
+  "title": "Digital Nerve",
+  "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management اتفاقية الترخيص / License Agreement اتفاقية ترخيص المستخدم النهائي - ديجيتال نيرف ⁨(Digital Nerve)⁩ حقوق النشر © 2026 Digital Nerve. جميع الحقوق محفوظة. اسم \"Digital Nerve\" وشعاره والبرنامج مملوكة لشركة ديجيتال نيرف لإدارة الصيدليات والتسويق (\"Digital Nerve\")، شركة ذات مسؤولية محدودة مصرية مؤسسة وفق القانون رقم 159 لسنة 1981، ومركزها الرئيسي الشيخ زايد، الجيزة، مصر. 1. منح الترخيص. تمنحك Digital Nerve ترخيصاً محدوداً غير حصري وغير قابل للتحويل وقابلاً للإلغاء لتثبيت البرنامج واستخدامه لصيدلية واحدة، على الأجهزة التي يغطيها كود الترخيص، وخلال مدة الترخيص. البرنامج مرخّص وليس مبيعاً. 2. الملكية. جميع الحقوق وح",
+  "inputs": 1,
+  "buttons": 3
+ },
+ {
+  "shot": "02-main-window.png"
+ },
+ {
+  "step": "main-window",
+  "url": "file:///D:/a/_temp/dn-app/resources/app.asar/app/index.html",
+  "title": "Digital Nerve",
+  "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management إعداد أول مرة - إنشاء حساب المالك اسم الصيدلية اسمك اسم المستخدم كلمة المرور (من 8 إلى 15 حرفاً) ابدأ احتفظ بكلمة المرور. لا يمكن استرجاعها. © 2026 ديجيتال نيرف لإدارة الصيدليات والتسويق (Digital Nerve). جميع الحقوق محفوظة. · الشروط",
+  "inputs": 4,
+  "buttons": 3
+ },
+ {
+  "total_screens": 0
+ }
+]
