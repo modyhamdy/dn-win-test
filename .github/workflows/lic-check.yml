@@ -69,6 +69,10 @@ jobs:
             let page = ctx.pages().find(p => !p.url().startsWith("devtools://")) || ctx.pages()[0];
             await page.waitForLoadState("domcontentloaded").catch(()=>{});
             await page.waitForTimeout(7000);
+            const cons = [];
+            page.on("console", m => { if (m.type() === "error" || m.type() === "warning") cons.push(m.type() + ":" + m.text().slice(0,200)); });
+            page.on("pageerror", e => cons.push("pageerror:" + String(e).slice(0,200)));
+            page.on("dialog", async d => { cons.push("dialog:" + d.message()); await d.dismiss().catch(()=>{}); });
             const text = () => page.evaluate(() => (document.body.innerText||"").replace(/\s+/g," "));
             const shot = async (n) => { await page.screenshot({ path: path.join(out, n + ".png") }); console.log("shot", n); };
             const press = async (labels) => {
@@ -157,19 +161,21 @@ jobs:
               try { await page.locator("#lictok").fill(tk, { timeout: 5000 }); fillRes = "ok:" + (await page.locator("#lictok").inputValue()).length; }
               catch (e) { fillRes = "err:" + e.message.split("\n")[0]; }
               const beforeT = await text();
-              const clicked = await page.evaluate(() => {
-                try { if (typeof licApplyUI === "function") { licApplyUI(); return "licApplyUI()"; } } catch(e) { return "err:" + e.message; }
-                const b = Array.from(document.querySelectorAll("button,a,div,span")).find(e => (e.textContent||"").includes("تفعيل"));
-                if (b) { b.click(); return "click"; }
-                return "not-found";
-              });
+              let clicked = "none";
+              try {
+                const btn = page.locator('button:has-text("تفعيل")').first();
+                if (await btn.count()) { await btn.click({ timeout: 5000 }); clicked = "real-click"; }
+                else clicked = "no-button";
+              } catch (e) { clicked = "click-err:" + e.message.split("\n")[0]; }
               await page.waitForTimeout(6000);
               await dismiss();
+              await page.evaluate(() => window.scrollTo(0,0));
+              await page.waitForTimeout(400);
               const afterT = await text();
               const dialogs = await page.evaluate(() => Array.from(document.querySelectorAll('[class*=toast],[role=status],[class*=notif],[class*=modal],[class*=alert]')).map(e => (e.textContent||"").trim()).filter(Boolean).slice(0,5));
               const st = {};
               for (const k of ["الحالة","الباقة","ينتهي"]) { const i = afterT.indexOf(k); st[k] = i >= 0 ? afterT.slice(i, i + 70) : null; }
-              const rec = { label, fill: fillRes, clicked, changed: beforeT !== afterT, status: st, dialogs, extra: afterT === beforeT ? null : afterT.slice(0, 400) };
+              const rec = { label, fill: fillRes, clicked, changed: beforeT !== afterT, status: st, dialogs, console: cons.slice(-6), extra: afterT === beforeT ? null : afterT.slice(0, 400) };
               console.log("ATTEMPT:", JSON.stringify(rec));
               await shot("try-" + label);
               return rec;
