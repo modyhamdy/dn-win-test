@@ -126,7 +126,14 @@ jobs:
             const hasPw = await pwField.count();
             console.log("PW-FIELD:", hasPw);
             if (hasPw) { try { await pwField.fill("Test12345"); } catch(e) {} }
-            const okd = await press(["حفظ","تأكيد","موافق","نسخ"]);
+            const okd = await page.evaluate(() => {
+              const els = Array.from(document.querySelectorAll("button,div,span,a"));
+              const c = els.filter(e => (e.textContent||"").trim() === "حفظ" && e.offsetParent);
+              if (!c.length) return "none";
+              const el = c[c.length-1];
+              el.click();
+              return "clicked:" + el.tagName;
+            });
             console.log("MODAL-OK:", okd);
             fs.writeFileSync(path.join(out, "triggered.txt"), "triggered");
             await browser.close();
@@ -137,7 +144,7 @@ jobs:
           node exp3.js
           "INFO | node done, sending ENTER to any open save dialog"
           Add-Type -AssemblyName System.Windows.Forms
-          Start-Sleep -Seconds 2
+          Start-Sleep -Seconds 5
           try { [System.Windows.Forms.SendKeys]::SendWait("{ENTER}") } catch { "WARN | sendkeys failed" }
           Start-Sleep -Seconds 4
           try { [System.Windows.Forms.SendKeys]::SendWait("{ENTER}") } catch {}
