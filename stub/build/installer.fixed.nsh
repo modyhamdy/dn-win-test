@@ -14,8 +14,13 @@
 ; new files are written (customInstall) put back only the paths the new install did not write. Nothing is
 ; deleted by name and nothing this version ships is overwritten by an old copy. The saved copy is deleted
 ; only after a check that nothing is left to put back.
+; the two variables below are used by customInit/customInstall only. The uninstaller is compiled from the same
+; include with BUILD_UNINSTALLER defined and no installer macro inserted, and electron-builder builds NSIS with
+; warnings as errors (warning 6001 = a declared variable that is never used), so declare them for the installer only.
+!ifndef BUILD_UNINSTALLER
 Var dnKeepDir
 Var dnKeepOk
+!endif
 !macro customInit
   ReadEnvStr $1 "ProgramData"
   StrCmp $1 "" 0 +2
