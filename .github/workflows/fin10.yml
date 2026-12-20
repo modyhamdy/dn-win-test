@@ -1,0 +1,198 @@
+name: fin10
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: installer url
+        required: true
+      version:
+        description: version
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  f:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - name: Download and install
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = "$env:RUNNER_TEMP\setup.exe"
+          Invoke-WebRequest -Uri '${{ inputs.url }}' -OutFile $setup -UseBasicParsing
+          $target = "$env:RUNNER_TEMP\dn-app"
+          $p = Start-Process -FilePath $setup -ArgumentList '/S', "/D=$target" -Wait -PassThru
+          "INFO | install exit=$($p.ExitCode)"
+
+      - name: Launch with devtools port
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $target = "$env:RUNNER_TEMP\dn-app"
+          $exe = Get-ChildItem $target -Filter '*.exe' -File | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
+          Start-Process -FilePath $exe.FullName -ArgumentList '--remote-debugging-port=9222'
+          $ok = $false
+          for ($i=0; $i -lt 60; $i++) { try { Invoke-WebRequest 'http://127.0.0.1:9222/json/version' -UseBasicParsing -TimeoutSec 2 | Out-Null; $ok = $true; break } catch { Start-Sleep -Seconds 1 } }
+          if (-not $ok) { throw "no devtools" }
+
+      - name: Seed and measure finance screens
+        shell: pwsh
+        run: |
+          npm init -y | Out-Null
+          npm install playwright-core --no-audit --no-fund 2>&1 | Select-Object -Last 1
+          @'
+
+          const { chromium } = require("playwright-core");
+          const fs = require("fs");
+          const path = require("path");
+          const out = path.join(process.cwd(), "fin");
+          fs.mkdirSync(out, { recursive: true });
+          const log = [];
+          const TARGETS = [
+            ["pnl_detail","الأرباح والخسائر","الإدارة المالية"],
+            ["profit_detail","ربحية الأصناف","الإدارة المالية"],
+            ["suprep","كشف حساب المورد","المشتريات والموردون"],
+            ["pur","تقرير المشتريات","الإدارة المالية"],
+            ["purlist","سجل فواتير المشتريات","المشتريات والموردون"],
+            ["sd_detail","المبيعات اليومي","الإدارة المالية"],
+            ["rx_hourly","المبيعات بالساعة","الإدارة المالية"],
+            ["journal","اليومية","الإدارة المالية"],
+            ["insdiff","مراجعة فروق حصة","الإدارة المالية"],
+            ["rep_detail","تقرير فواتير المبيعات","الإدارة المالية"]
+          ];
+          (async () => {
+            const browser = await chromium.connectOverCDP("http://127.0.0.1:9222");
+            const ctx = browser.contexts()[0];
+            let page = ctx.pages().find(p => !p.url().startsWith("devtools://")) || ctx.pages()[0];
+            await page.waitForLoadState("domcontentloaded").catch(()=>{});
+            await page.waitForTimeout(7000);
+            const text = () => page.evaluate(() => (document.body.innerText||"").replace(/\s+/g," "));
+            const press = async (labels) => {
+              for (const L of labels) {
+                const b = page.locator('button:has-text("' + L + '")').first();
+                if (await b.count()) { try { await b.click({ timeout: 4000 }); return L; } catch(e){} }
+              }
+              return null;
+            };
+            const clickText = (lab, exact) => page.evaluate(([l, ex]) => {
+              const els = Array.from(document.querySelectorAll("a,button,div,span,li,label"));
+              const cand = els.filter(e => { const t = (e.textContent||"").trim(); return ex ? t === l : t.includes(l); });
+              if (!cand.length) return false;
+              const el = cand[cand.length-1];
+              el.scrollIntoView({ block: "center" });
+              el.click();
+              return true;
+            }, [lab, exact]);
+            const dismiss = async () => {
+              for (let k=0;k<3;k++) {
+                const t = await text();
+                if (!t.includes("مفتاح الاسترداد")) return;
+                const cbs = page.locator("input[type=checkbox]");
+                for (let j=0;j<await cbs.count();j++){ try { if (!(await cbs.nth(j).isChecked())) await cbs.nth(j).click({force:true}); } catch(e){} }
+                await page.waitForTimeout(300); await press(["متابعة","Continue"]); await page.waitForTimeout(2500);
+              }
+            };
+            // --- walk to main
+            for (let i=0;i<9;i++) {
+              const t = await text();
+              if (t.includes("اتفاقية الترخيص")) {
+                const cbs = page.locator("input[type=checkbox]");
+                for (let k=0;k<await cbs.count();k++){ try { if (!(await cbs.nth(k).isChecked())) await cbs.nth(k).click({force:true}); } catch(e){} }
+                await page.waitForTimeout(400); await press(["أوافق","موافق","متابعة"]); await page.waitForTimeout(4000); continue;
+              }
+              if (t.includes("إنشاء حساب المالك")) {
+                const ins = page.locator("input:not([type=checkbox])");
+                if (await ins.count() >= 4) { await ins.nth(0).fill("صيدلية الاختبار"); await ins.nth(1).fill("اختبار ويندوز"); await ins.nth(2).fill("owner"); await ins.nth(3).fill("Test12345"); }
+                await press(["ابدأ","Start"]); await page.waitForTimeout(7000); continue;
+              }
+              if (t.includes("مفتاح الاسترداد")) { await dismiss(); continue; }
+              if (t.includes("تسجيل الدخول")) {
+                const ins2 = page.locator("input:not([type=checkbox])");
+                if (await ins2.count() >= 2) { await ins2.nth(0).fill("owner"); await ins2.nth(1).fill("Test12345"); }
+                try { await ins2.nth(1).press("Enter"); } catch(e) { await press(["دخول"]); }
+                await page.waitForTimeout(11000); continue;
+              }
+              break;
+            }
+            await dismiss();
+            await page.screenshot({ path: path.join(out, "00-main.png") });
+            // --- seed products (best effort, fully logged)
+            const seed = [];
+            try {
+              await clickText("المخزون", true); await page.waitForTimeout(2600);
+              await clickText("إدارة الأصناف", false); await page.waitForTimeout(3000);
+              await page.screenshot({ path: path.join(out, "10-inventory.png") });
+              const invText = await text();
+              seed.push({ step: "inventory-open", head: invText.slice(0, 200) });
+              const addBtn = await press(["إضافة صنف","صنف جديد","إضافة","جديد"]);
+              seed.push({ step: "add-click", got: addBtn });
+              await page.waitForTimeout(2500);
+              await page.screenshot({ path: path.join(out, "11-add-form.png") });
+              const ins3 = page.locator("input:not([type=checkbox])");
+              const cnt = await ins3.count();
+              seed.push({ step: "form-inputs", count: cnt });
+              const vals = ["باراسيتامول 500 مجم","100000000001","25","18","100","10"];
+              for (let k=0;k<cnt && k<vals.length;k++) { try { await ins3.nth(k).fill(vals[k]); } catch(e){} }
+              await page.screenshot({ path: path.join(out, "12-form-filled.png") });
+              const saved = await press(["حفظ","إضافة","تأكيد","موافق"]);
+              seed.push({ step: "save", got: saved });
+              await page.waitForTimeout(3000);
+              await page.screenshot({ path: path.join(out, "13-after-save.png") });
+              const t4 = await text();
+              seed.push({ step: "after-save", head: t4.slice(0, 250) });
+            } catch (e) { seed.push({ step: "seed-error", err: String(e).slice(0,200) }); }
+            fs.writeFileSync(path.join(out, "seed.json"), JSON.stringify(seed, null, 1));
+            console.log("SEED:", JSON.stringify(seed).slice(0, 1500));
+            // --- measure the 10 finance screens
+            const results = [];
+            for (const [id, title, section] of TARGETS) {
+              let rec = { id, title, section };
+              try {
+                await dismiss();
+                await clickText(section, true);
+                await page.waitForTimeout(2200);
+                const hit = await clickText(title, false);
+                rec.clicked = hit;
+                await page.waitForTimeout(3200);
+                await dismiss();
+                const body = await page.evaluate(() => {
+                  const t = (document.body.innerText||"");
+                  const nums = (t.match(/[0-9][0-9,\.]{0,12}/g) || []).filter(x => x.replace(/[^0-9]/g,"").length >= 1);
+                  const nonZero = nums.filter(x => x.replace(/[^0-9]/g,"").replace(/^0+$/,"") !== "");
+                  return {
+                    len: t.length,
+                    head: t.replace(/\s+/g," ").slice(0, 700),
+                    numsTotal: nums.length,
+                    numsNonZero: nonZero.length,
+                    sample: nums.slice(0, 12),
+                    empty: /لا توجد|لا يوجد|فارغ|لا بيانات|لا نتائج/.test(t),
+                    error: /خطأ|فشل|تعذر|Error/i.test(t)
+                  };
+                });
+                rec = Object.assign(rec, body);
+                await page.screenshot({ path: path.join(out, "20-" + id + ".png") });
+              } catch (e) { rec.err = String(e).slice(0, 200); }
+              results.push(rec);
+              console.log("SCREEN:", JSON.stringify({ id, clicked: rec.clicked, nums: rec.numsTotal, nonZero: rec.numsNonZero, empty: rec.empty, error: rec.error, head: (rec.head||"").slice(0, 120) }));
+            }
+            fs.writeFileSync(path.join(out, "screens.json"), JSON.stringify(results, null, 1));
+            await browser.close();
+          })().catch(e => { console.error("ERR", String(e).slice(0, 400)); process.exit(1); });
+
+          '@ | Out-File -FilePath fin.js -Encoding utf8
+
+          node fin.js
+          Get-ChildItem fin | Select-Object Name, Length
+
+
+      - name: Upload artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fin
+          path: fin
+          if-no-files-found: warn
