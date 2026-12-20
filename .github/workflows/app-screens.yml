@@ -9,6 +9,10 @@ on:
       version:
         description: 'رقم النسخة'
         required: true
+      sha256:
+        description: 'sha256 المتوقع للمثبت (إلزامي للتحقق)'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -26,7 +30,11 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $setup = "$env:RUNNER_TEMP\setup.exe"
           Invoke-WebRequest -Uri '${{ inputs.url }}' -OutFile $setup -UseBasicParsing
-          "INFO | نُزّل المثبت | $([math]::Round((Get-Item $setup).Length/1MB,1)) ميجا"
+          $h = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
+          "INFO | نُزّل المثبت | $([math]::Round((Get-Item $setup).Length/1MB,1)) ميجا · sha256=$h"
+          $want = '${{ inputs.sha256 }}'.Trim().ToLower()
+          if ($want -and $want -ne $h) { throw "FAIL | بصمة المثبت مش مطابقة | متوقع $want · فعلي $h" }
+          if ($want) { "PASS | بصمة المثبت مطابقة | $h" }
           $target = "$env:RUNNER_TEMP\dn-app"
           $p = Start-Process -FilePath $setup -ArgumentList '/S', "/D=$target" -Wait -PassThru
           "INFO | تركيب صامت | exit=$($p.ExitCode)"
@@ -78,7 +86,28 @@ jobs:
               if (await btn.count()) { await btn.click({ timeout: 4000 }); }
               await page.waitForTimeout(6000);
               await shot("02-after-continue");
-            } catch (e) { console.log("license step:", e.message.split("\n")[0]); }
+              // first-run owner setup: pharmacy name, your name, username, password
+              const inputs = page.locator('input');
+              const n = await inputs.count();
+              console.log("inputs on first-run:", n);
+              if (n >= 4) {
+                await inputs.nth(0).fill("صيدلية الاختبار");
+                await inputs.nth(1).fill("اختبار ويندوز");
+                await inputs.nth(2).fill("owner");
+                await inputs.nth(3).fill("Test12345");
+                await shot("03-first-run-filled");
+                const start = page.locator('button:has-text("ابدأ")').first();
+                if (await start.count()) { await start.click({ timeout: 5000 }); }
+                await page.waitForTimeout(9000);
+                await shot("04-after-start");
+              }
+              const vt = await page.evaluate(() => {
+                const t = document.body.innerText || "";
+                const m = t.match(/\b\d+\.\d+\.\d+\b/g);
+                return m ? m.slice(0, 5) : [];
+              });
+              console.log("version strings on screen:", JSON.stringify(vt));
+            } catch (e) { console.log("license/first-run step:", e.message.split("\n")[0]); }
             const info = await page.evaluate(() => ({
               url: location.href,
               title: document.title,
