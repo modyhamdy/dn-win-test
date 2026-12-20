@@ -422,6 +422,7 @@ function Export-TableToCsv {
         $cmd.CommandTimeout = 0
         $reader = $cmd.ExecuteReader()
         $sw = New-Object System.IO.StreamWriter($Path, $false, $enc)
+        $sw.AutoFlush = $false
         try {
             $header = New-Object System.Collections.ArrayList
             $decodeIdx = @{}
@@ -431,15 +432,33 @@ function Export-TableToCsv {
                 if ($DecodeMap.ContainsKey($name)) { $decodeIdx[$i] = $DecodeMap[$name] }
             }
             $sw.WriteLine((ConvertTo-CsvLine -Values @($header)))
+
+            # The hot loop. One table can be 6 million rows, so nothing here may call
+            # a PowerShell function per cell: the whole row is built in one StringBuilder
+            # and written once. Same output as ConvertTo-CsvLine, a fraction of the time.
+            $special = [char[]]@(',', '"', "`r", "`n")
+            $sb = New-Object System.Text.StringBuilder 4096
+            $fields = $reader.FieldCount
             while ($reader.Read()) {
-                $vals = New-Object object[] $reader.FieldCount
-                for ($i = 0; $i -lt $reader.FieldCount; $i++) {
+                [void]$sb.Clear()
+                for ($i = 0; $i -lt $fields; $i++) {
+                    if ($i -gt 0) { [void]$sb.Append(',') }
                     $v = $reader.GetValue($i)
-                    if ($v -is [System.DBNull]) { $vals[$i] = $null }
-                    elseif ($decodeIdx.ContainsKey($i)) { $vals[$i] = ConvertWith-Strategy -Text ([string]$v) -Strategy $decodeIdx[$i] }
-                    else { $vals[$i] = $v }
+                    if ($v -is [System.DBNull]) { continue }
+                    if ($decodeIdx.ContainsKey($i) -and $null -ne $v) {
+                        $v = ConvertWith-Strategy -Text ([string]$v) -Strategy $decodeIdx[$i]
+                    }
+                    if ($v -is [datetime]) { [void]$sb.Append($v.ToString('yyyy-MM-dd HH:mm:ss')); continue }
+                    if ($v -is [byte[]]) { [void]$sb.Append([System.Convert]::ToBase64String($v)); continue }
+                    $str = [string]$v
+                    if ($str.Length -eq 0) { continue }
+                    if ($str.IndexOfAny($special) -ge 0) {
+                        [void]$sb.Append('"').Append($str.Replace('"', '""')).Append('"')
+                    } else {
+                        [void]$sb.Append($str)
+                    }
                 }
-                $sw.WriteLine((ConvertTo-CsvLine -Values $vals))
+                $sw.WriteLine($sb.ToString())
                 $count++
             }
         } finally {

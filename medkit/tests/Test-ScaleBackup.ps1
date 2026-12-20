@@ -33,6 +33,20 @@ $root = Split-Path -Parent $here
 . (Join-Path $root 'MedKit.Engine.ps1')
 
 function Say { param([string]$m) Write-Host $m }
+
+function Read-CsvHead {
+    # Only the beginning of a CSV: a 6-million-row table can be half a gigabyte, and
+    # reading it whole just to find one Arabic value would be its own memory problem.
+    param([string]$Path, [int]$MaxBytes = 20000000)
+    $fs = [System.IO.File]::OpenRead($Path)
+    try {
+        $n = [int][Math]::Min($MaxBytes, $fs.Length)
+        $buf = New-Object byte[] $n
+        $read = $fs.Read($buf, 0, $n)
+    } finally { $fs.Dispose() }
+    return [System.Text.Encoding]::UTF8.GetString($buf, 0, $read)
+}
+
 $report = [ordered]@{
     startedAt = (Get-Date).ToString('s'); machine = [ordered]@{}; shape = [ordered]@{}
     build = [ordered]@{}; backup = [ordered]@{}; run = [ordered]@{}; output = [ordered]@{}
@@ -304,7 +318,7 @@ if ($manifestPath) {
             $tbl = Format-Ident ([string]$t.Table)
             $csvPath = [string]$t.File
             if (-not (Test-Path -LiteralPath $csvPath)) { continue }
-            $csvText = [System.IO.File]::ReadAllText($csvPath, [System.Text.Encoding]::UTF8)
+            $csvText = Read-CsvHead -Path $csvPath
             $rows = @((Invoke-SqlReader -Provider $prov -Query "SELECT TOP 5 * FROM [dbo].$tbl").Rows)
             foreach ($r in $rows) {
                 for ($ci = 0; $ci -lt $r.Length; $ci++) {

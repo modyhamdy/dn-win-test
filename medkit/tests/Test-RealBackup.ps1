@@ -39,6 +39,20 @@ $report = [ordered]@{
 }
 function Say { param([string]$m) Write-Host $m }
 
+function Read-CsvHead {
+    # Only the beginning of a CSV: a 6-million-row table can be half a gigabyte, and
+    # reading it whole just to find one Arabic value would be its own memory problem.
+    param([string]$Path, [int]$MaxBytes = 20000000)
+    $fs = [System.IO.File]::OpenRead($Path)
+    try {
+        $n = [int][Math]::Min($MaxBytes, $fs.Length)
+        $buf = New-Object byte[] $n
+        $read = $fs.Read($buf, 0, $n)
+    } finally { $fs.Dispose() }
+    return [System.Text.Encoding]::UTF8.GetString($buf, 0, $read)
+}
+
+
 New-Item -ItemType Directory -Path $OutRoot -Force | Out-Null
 Say "Med Kit on the real B-Connect backup"
 Say ("  file: {0} ({1:N0} bytes)" -f $Gen, (Get-Item -LiteralPath $Gen).Length)
@@ -186,7 +200,7 @@ if ($dbName) {
             $cols = @((Invoke-SqlReader -Provider $prov -Query $colQuery).Rows | ForEach-Object { [string]$_[0] })
             if ($cols.Count -eq 0) { continue }
             $tried++
-            $csvText = [System.IO.File]::ReadAllText($csvPath, [System.Text.Encoding]::UTF8)
+            $csvText = Read-CsvHead -Path $csvPath
             foreach ($col in $cols) {
                 if ($checked -ge 40) { break }
                 $colEsc = $col.Replace(']', ']]')
