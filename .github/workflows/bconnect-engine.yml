@@ -110,8 +110,35 @@ jobs:
           New-Item -ItemType Directory -Force -Path $ui | Out-Null
           $argl = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "$PWD\medkit\MedKit.UiProof.ps1", '-OutDir', $ui)
           $p = Start-Process -FilePath 'powershell.exe' -ArgumentList $argl -PassThru -NoNewWindow
-          if ($p.WaitForExit(300000)) { "render exit=$($p.ExitCode)" }
-          else { "TIMEOUT: the render was still running after 300s and was killed"; try { $p.Kill() } catch { } }
+          if (-not $p.WaitForExit(300000)) { "TIMEOUT: the render was still running after 300s and was killed"; try { $p.Kill() } catch { } }
+          else { "render exit=$($p.ExitCode)" }
+          if (Test-Path (Join-Path $ui 'stage.txt')) { "last stage: " + ((Get-Content (Join-Path $ui 'stage.txt') -Raw).Trim()) }
+          Get-ChildItem $ui | ForEach-Object { "artifact {0} {1} bytes" -f $_.Name, $_.Length }
+
+      - name: Photograph the real desktop with the window open
+        shell: powershell
+        continue-on-error: true
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          $ui = Join-Path $env:RUNNER_TEMP 'ui'
+          New-Item -ItemType Directory -Force -Path $ui | Out-Null
+          $argl = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "$PWD\medkit\MedKit.UiProof.ps1", '-OutDir', $ui, '-ShowSeconds', '45')
+          $p = Start-Process -FilePath 'powershell.exe' -ArgumentList $argl -PassThru -NoNewWindow
+          Start-Sleep -Seconds 15
+          $v = [System.Windows.Forms.SystemInformation]::VirtualScreen
+          "virtual screen: $($v.Width)x$($v.Height)"
+          foreach ($n in 1..2) {
+            $bmp = New-Object System.Drawing.Bitmap($v.Width, $v.Height)
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($v.Location, [System.Drawing.Point]::Empty, $v.Size)
+            $path = Join-Path $ui ("desktop-bconnect-" + $n + ".png")
+            $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
+            $g.Dispose(); $bmp.Dispose()
+            "captured {0} {1} bytes" -f $path, (Get-Item $path).Length
+            Start-Sleep -Seconds 8
+          }
+          try { $p.Kill() } catch { }
           if (Test-Path (Join-Path $ui 'stage.txt')) { "last stage: " + ((Get-Content (Join-Path $ui 'stage.txt') -Raw).Trim()) }
           Get-ChildItem $ui | ForEach-Object { "artifact {0} {1} bytes" -f $_.Name, $_.Length }
 

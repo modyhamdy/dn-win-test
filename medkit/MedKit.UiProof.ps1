@@ -1,4 +1,4 @@
-﻿param([string]$OutDir = '')
+﻿param([string]$OutDir = '', [int]$ShowSeconds = 0)
 # Runs the Med Kit on a real Windows runner: device scan, a real SQL Server
 # connection if the image has one, and DrawToBitmap screenshots of the window.
 # Everything printed here is measured on this machine, not mocked.
@@ -523,6 +523,19 @@ $log2 = @(
 Add-LogBox -Form $f2 -Lines $log2 -Y 340 -H 426
 Add-Status -Form $f2 -Left 'جاهز' -Right 'الإصدار 0.5.0'
 Save-Form -Form $f2 -Name 'ui-bconnect.png'
+if ($ShowSeconds -gt 0) {
+    # Leave the window on screen so the caller can photograph the real desktop:
+    # a window that is never shown has nothing for the screen to show.
+    Set-Stage 'showing bconnect'
+    Write-Host ('showing the B-Connect window for ' + $ShowSeconds + 's')
+    try { $f2.Show() } catch { Write-Host ('show failed: ' + $_.Exception.Message) }
+    $until = (Get-Date).AddSeconds($ShowSeconds)
+    while ((Get-Date) -lt $until) {
+        [System.Windows.Forms.Application]::DoEvents()
+        Start-Sleep -Milliseconds 200
+    }
+    Write-Host 'hold finished'
+}
 $f2.Dispose()
 
 Write-Host ''
