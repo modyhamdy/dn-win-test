@@ -91,6 +91,19 @@ jobs:
           "INFO | SCR-311 — قبل الترقية | exe=$($exeOld.Name) · نسخة=$($exeOld.VersionInfo.ProductVersion) · app.asar=$(if($asarBefore){$asarBefore.Substring(0,8)}else{'مش موجود'})"
           # 2) علامة في مجلد التركيب + علامة في مجلد الداتا (لو موجود)
           $marker = Join-Path $target 'dn-marker.txt'; Set-Content -Path $marker -Value 'SCR-311'
+          # ملف تاني في مجلد فرعي: التركيب لازم يحافظ على الاتنين، مش على ملف واحد في الجذر
+          $customDir = Join-Path $target 'dn-custom'
+          New-Item -ItemType Directory -Force -Path $customDir | Out-Null
+          $customFile = Join-Path $customDir 'keep.txt'
+          Set-Content -Path $customFile -Value 'SCR-311 custom folder'
+          $foreign = @($marker, $customFile)
+          $foreignBefore = @($foreign | ForEach-Object { $_.Substring($target.Length) })
+          "INFO | SCR-311 — ملفات مش بتاعة المثبت، قبل الترقية | $($foreignBefore.Count) · $($foreignBefore -join ' · ')"
+          # ملف داتا حقيقي في مجلد الداتا قبل الترقية (البوابة كانت بتطلع SKIP لأن المجلد فاضي)
+          $dataSeed = Join-Path $env:PROGRAMDATA 'DigitalNerve\data\dn-data-marker.json'
+          New-Item -ItemType Directory -Force -Path (Split-Path $dataSeed) | Out-Null
+          Set-Content -Path $dataSeed -Value '{"seed":"SCR-311","rows":3}'
+          "INFO | SCR-311 — بذرة داتا | $dataSeed"
           $dataDirs = @()
           foreach ($root in @($env:APPDATA, $env:PROGRAMDATA, $env:LOCALAPPDATA)) {
             $dataDirs += Get-ChildItem -Path $root -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'Digital.*Nerve|digital-nerve' } | Select-Object -ExpandProperty FullName
@@ -105,8 +118,13 @@ jobs:
           Start-Sleep -Seconds 8
           $asar2 = Get-ChildItem -Path $target -Recurse -Filter 'app.asar' -File -ErrorAction SilentlyContinue | Select-Object -First 1
           $asarAfter = if ($asar2) { (Get-FileHash $asar2.FullName -Algorithm SHA256).Hash } else { '' }
-          if (Test-Path $marker) { "PASS | SCR-311 — مجلد التركيب القديم فضل مكانه (العلامة لسه موجودة)" }
-          else { throw "FAIL | SCR-311 — مجلد التركيب القديم اتمسح: العلامة اللي حطيناها قبل الترقية اختفت (ده العيب المقاس في الشيت)" }
+          $keepDir = Join-Path $env:PROGRAMDATA 'DigitalNerve\upgrade-backup'
+          if (Test-Path $keepDir) { throw "FAIL | SCR-311 — مجلد النسخة المحفوظة فضل موجود بعد ترقية ناجحة | $keepDir" }
+          else { "PASS | SCR-311 — مجلد النسخة المحفوظة اتمسح بعد ما اتأكد إن كل الملفات رجعت | $keepDir" }
+          foreach ($f in $foreignBefore) { $p2 = Join-Path $target $f; if (Test-Path $p2) { $i = Get-Item $p2; "INFO | SCR-311 — فضل بعد الترقية | $f · $($i.Length) بايت" } }
+          $missing = @($foreignBefore | Where-Object { -not (Test-Path (Join-Path $target $_)) })
+          if ($missing.Count -eq 0) { "PASS | SCR-311 — كل ملف مش بتاع المثبت فضل مكانه بعد الترقية | $($foreignBefore -join ' · ')" }
+          else { throw "FAIL | SCR-311 — الترقية مسحت ملفات مش بتاعتها | ضاع: $($missing -join ' · ') · من أصل $($foreignBefore.Count)" }
           if ($asarAfter -and $asarAfter -ne $asarBefore) { "INFO | SCR-311 — app.asar اتغيّر بعد الترقية (متوقع) | $($asarBefore.Substring(0,8)) → $($asarAfter.Substring(0,8))" }
           elseif ($asarAfter -eq $asarBefore -and $asarBefore) { throw "FAIL | SCR-311 — app.asar ما اتغيّرش بعد تركيب نسخة جديدة (الترقية ما وصلتش؟)" }
           $dbLost = 0; $dbChanged = 0
