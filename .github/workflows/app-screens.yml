@@ -1,0 +1,124 @@
+name: app-screens
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'رابط المثبت العام'
+        required: true
+      version:
+        description: 'رقم النسخة'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  screens:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download and install
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = "$env:RUNNER_TEMP\setup.exe"
+          Invoke-WebRequest -Uri '${{ inputs.url }}' -OutFile $setup -UseBasicParsing
+          "INFO | نُزّل المثبت | $([math]::Round((Get-Item $setup).Length/1MB,1)) ميجا"
+          $target = "$env:RUNNER_TEMP\dn-app"
+          $p = Start-Process -FilePath $setup -ArgumentList '/S', "/D=$target" -Wait -PassThru
+          "INFO | تركيب صامت | exit=$($p.ExitCode)"
+          Get-ChildItem $target -Filter '*.exe' -File | ForEach-Object { "INFO | exe | $($_.Name) · $($_.VersionInfo.ProductVersion)" }
+
+      - name: Launch with devtools port
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $target = "$env:RUNNER_TEMP\dn-app"
+          $exe = Get-ChildItem $target -Filter '*.exe' -File | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
+          if (-not $exe) { "FAIL | مفيش exe بعد التركيب"; exit 1 }
+          Start-Process -FilePath $exe.FullName -ArgumentList '--remote-debugging-port=9222'
+          $ok = $false
+          for ($i=0; $i -lt 60; $i++) {
+            try { $r = Invoke-WebRequest 'http://127.0.0.1:9222/json/version' -UseBasicParsing -TimeoutSec 2; "INFO | devtools شغّال | $($r.StatusCode)"; $ok = $true; break } catch { Start-Sleep -Seconds 1 }
+          }
+          if (-not $ok) { "FAIL | البرنامج ما فتحش منفذ الديباج 9222 خلال ٦٠ ثانية"; Get-Process | Where-Object { $_.ProcessName -like '*Nerve*' } | Format-Table -AutoSize | Out-String; exit 1 }
+          Invoke-WebRequest 'http://127.0.0.1:9222/json/list' -UseBasicParsing | Select-Object -ExpandProperty Content | Out-File "$env:RUNNER_TEMP\targets.json" -Encoding utf8
+          Get-Content "$env:RUNNER_TEMP\targets.json" -Raw | Select-Object -First 1
+
+      - name: Screenshot every screen
+        shell: pwsh
+        run: |
+          npm init -y | Out-Null
+          npm install playwright-core --no-audit --no-fund 2>&1 | Select-Object -Last 2
+          @'
+          const { chromium } = require("playwright-core");
+          const fs = require("fs");
+          const path = require("path");
+          const out = path.join(process.cwd(), "shots");
+          fs.mkdirSync(out, { recursive: true });
+          (async () => {
+            const browser = await chromium.connectOverCDP("http://127.0.0.1:9222");
+            const ctx = browser.contexts()[0];
+            let page = ctx.pages().find(p => !p.url().startsWith("devtools://")) || ctx.pages()[0];
+            if (!page) page = await ctx.waitForEvent("page");
+            await page.waitForLoadState("domcontentloaded").catch(()=>{});
+            await page.waitForTimeout(9000);
+            const shot = async (n) => { const f = path.join(out, n + ".png"); await page.screenshot({ path: f }); console.log("shot:", f); };
+            await shot("00-start");
+            const info = await page.evaluate(() => ({
+              url: location.href,
+              title: document.title,
+              text: (document.body.innerText || "").slice(0, 1500),
+              clickables: Array.from(document.querySelectorAll("a,button,[role=button],[role=tab],[role=menuitem]"))
+                .map((e, i) => ({ i, tag: e.tagName, t: (e.innerText || e.getAttribute("aria-label") || e.title || "").trim().slice(0, 60) }))
+                .filter(x => x.t).slice(0, 120)
+            }));
+            fs.writeFileSync(path.join(out, "dom.json"), JSON.stringify(info, null, 1));
+            console.log("title:", info.title, "url:", info.url, "clickables:", info.clickables.length);
+            let done = 0;
+            const sels = ["nav a", "nav button", "aside a", "aside button", ".sidebar a", ".sidebar button", "[role=tab]", "[data-screen]", "[data-route]"];
+            for (const sel of sels) {
+              const n = await page.locator(sel).count();
+              if (!n) continue;
+              console.log("selector", sel, "count", n);
+              for (let i = 0; i < Math.min(n, 40); i++) {
+                const el = page.locator(sel).nth(i);
+                let label = "";
+                try { label = (await el.innerText({ timeout: 1200 })).trim().slice(0, 40); } catch {}
+                try {
+                  if (!(await el.isVisible())) continue;
+                  await el.click({ timeout: 3000 });
+                  await page.waitForTimeout(2500);
+                  done++;
+                  await shot(String(done).padStart(2, "0") + "-" + (label.replace(/[^\p{L}\p{N}]+/gu, "_").slice(0, 28) || "screen"));
+                } catch (e) { console.log("skip", sel, i, label, e.message.split("\n")[0]); }
+              }
+              if (done > 0) break;
+            }
+            console.log("total screens:", done);
+            await browser.close();
+          })().catch(e => { console.error(e); process.exit(1); });
+          '@ | Out-File -FilePath shoot.js -Encoding utf8
+          node shoot.js
+          Get-ChildItem shots | Select-Object Name, Length
+
+      - name: Publish screenshots
+        if: always()
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add shots
+          git commit -m "shots: app screens ${{ inputs.version }} run $env:GITHUB_RUN_ID [skip ci]"
+          git push
+
+      - name: Upload artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-screenshots
+          path: shots
+          if-no-files-found: warn
