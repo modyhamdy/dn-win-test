@@ -208,7 +208,9 @@ jobs:
               const badgeCount = await page.evaluate(() => {
                 const t = (document.body.innerText||"");
                 const c = (w) => (t.match(new RegExp(w, "g"))||[]).length;
-                return { ready: c("جاهز"), partial: c("جزئي"), soon: c("قريب") };
+                const hints = (t.match(/!!/g)||[]).length;
+                const glyphs = document.querySelectorAll('[class*="hint"],[class*="glyph"],[data-hint]').length;
+                return { ready: c("جاهز"), partial: c("جزئي"), soon: c("قريب"), hints, glyphs };
               });
               const seen = new Set();
               let ok = 0, i = 0;
@@ -287,6 +289,7 @@ jobs:
             console.log("TAX-PROBE:", JSON.stringify(tax));
             console.log("TOTALS:", "cards tried", tried, "| opened", opened);
             fs.writeFileSync(path.join(out, "sections.json"), JSON.stringify({ secSummary, sb, tax, tried, opened }, null, 1));
+            const fin = await page.evaluate(() => ({ url: location.href, title: document.title, text: (document.body.innerText||"").replace(/\s+/g," ").slice(0,600), inputs: document.querySelectorAll("input").length, buttons: document.querySelectorAll("button").length }));
             fs.writeFileSync(path.join(out, "final.json"), JSON.stringify({ stage, fin, log }, null, 1));
             console.log("STAGE:", stage, "| inputs", fin.inputs, "| buttons", fin.buttons, "| links", fin.links);
             console.log("TEXT:", fin.text.slice(0,400));
