@@ -113,6 +113,8 @@ jobs:
             $dbBefore += Get-ChildItem -Path $d -Recurse -File -Include '*.db', '*.json' -ErrorAction SilentlyContinue | ForEach-Object { "$($_.FullName)|$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)" }
           }
           "INFO | SCR-311 — مجلدات داتا قبل الترقية | $($dataDirs.Count) · ملفات=$($dbBefore.Count)"
+          foreach ($d in $dataDirs) { "INFO | SCR-311 — مجلد داتا | $d" }
+          foreach ($b in $dbBefore) { $pp = ($b -split '\|')[0]; "INFO | SCR-311 — ملف داتا قبل | $pp · $((($b -split '\|')[1]).Substring(0,12))" }
           # 3) تركيب الجديد فوقه
           Start-Process -FilePath "$dir\new.exe" -ArgumentList '/S', "/D=$target" -Wait
           Start-Sleep -Seconds 8
@@ -132,6 +134,7 @@ jobs:
             $now = Get-ChildItem -Path $d -Recurse -File -Include '*.db', '*.json' -ErrorAction SilentlyContinue | ForEach-Object { "$($_.FullName)|$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)" }
             foreach ($b in $dbBefore) { if (-not ($now -contains $b)) { $p = ($b -split '\|')[0]; if (Test-Path $p) { $dbChanged++ } else { $dbLost++ } } }
           }
+          foreach ($b in $dbBefore) { if (-not ($now -contains $b)) { $pp = ($b -split '\|')[0]; $h0 = ($b -split '\|')[1]; $h1 = if (Test-Path $pp) { (Get-FileHash $pp -Algorithm SHA256 -ErrorAction SilentlyContinue).Hash } else { 'MISSING' }; "INFO | SCR-311 — فرق داتا | $pp · قبل=$($h0.Substring(0,12)) · بعد=$(if($h1){$h1.Substring(0,12)}else{'unreadable'}) · موجود=$(Test-Path $pp)" } }
           if ($dbBefore.Count -eq 0) { "SKIP | SCR-311 — مفيش مجلد داتا قبل الترقية، فمفيش ملف نقيس عليه (البرنامج لسه ما اشتغلش)" }
           elseif ($dbLost -eq 0 -and $dbChanged -eq 0) { "PASS | SCR-311 — مجلد الداتا ما اتأثرش | $($dbBefore.Count) ملف زي ما هو" }
           else { throw "FAIL | SCR-311 — مجلد الداتا اتأثر | ضاع $dbLost · اتغيّر $dbChanged من $($dbBefore.Count)" }
