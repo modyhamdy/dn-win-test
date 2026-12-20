@@ -1,0 +1,64 @@
+name: session-check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  session:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Session facts
+        shell: pwsh
+        run: |
+          "== qwinsta =="
+          qwinsta
+          "== query session =="
+          query session
+          "== runner session =="
+          "runner_pid=$PID session=$( (Get-Process -Id $PID).SessionId )"
+          "== interactive desktop probe =="
+          $np = Start-Process notepad -PassThru
+          Start-Sleep -Seconds 4
+          $p = Get-Process -Id $np.Id -ErrorAction SilentlyContinue
+          "notepad_alive=$([bool]$p) session=$($p.SessionId) title=[$($p.MainWindowTitle)]"
+          Stop-Process -Id $np.Id -Force -ErrorAction SilentlyContinue
+          Add-Type -AssemblyName System.Windows.Forms
+          "screen=$([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width)x$([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Height)"
+
+      - name: Install the real app and look for its window
+        shell: pwsh
+        run: |
+          $setup = "$env:RUNNER_TEMP\setup.exe"
+          Invoke-WebRequest -Uri 'https://cloud.digitalnerveofficial.com/download/Digital-Nerve-Setup-0.1.75.exe' -OutFile $setup -UseBasicParsing
+          $target = "$env:RUNNER_TEMP\dn-app"
+          Start-Process -FilePath $setup -ArgumentList '/S', "/D=$target" -Wait
+          $exe = Get-ChildItem $target -Filter '*.exe' -File | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
+          "exe=$($exe.Name) ver=$($exe.VersionInfo.ProductVersion)"
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList '--remote-debugging-port=9222' -PassThru
+          Start-Sleep -Seconds 20
+          $alive = Get-Process -Id $p.Id -ErrorAction SilentlyContinue
+          "app_alive=$([bool]$alive) session=$($alive.SessionId)"
+          $win = Get-Process | Where-Object { $_.MainWindowTitle -and $_.ProcessName -like '*Nerve*' } | Select-Object ProcessName, Id, SessionId, MainWindowTitle
+          if ($win) { $win | Format-Table -AutoSize | Out-String } else { "NO_WINDOW_TITLE_FOUND" }
+          $t = (Get-Process | Where-Object { $_.ProcessName -like '*Nerve*' }).Count
+          "processes=$t"
+          try { (Invoke-WebRequest 'http://127.0.0.1:9222/json/version' -UseBasicParsing -TimeoutSec 5).Content } catch { "devtools: $($_.Exception.Message)" }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          New-Item -ItemType Directory -Force -Path shots | Out-Null
+          $bmp.Save("$PWD\shots\app-window.png")
+          "saved screenshot"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: session-check
+          path: shots
+          if-no-files-found: warn
