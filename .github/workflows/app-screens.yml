@@ -170,11 +170,11 @@ jobs:
               const res = [];
               for (const e of els) {
                 const txt = (e.innerText || "").trim();
-                if (!txt || txt.length > 90) continue;
+                if (!txt || txt.length > 130) continue;
                 const lines = txt.split("\n").map(x=>x.trim()).filter(Boolean);
                 if (lines.length < 2 || lines.length > 4) continue;
                 if (!bad.test(lines[lines.length-1])) continue;
-                const dup = Array.from(e.children).some(c => (c.innerText||"").trim().endsWith(lines[lines.length-1]));
+                const dup = Array.from(e.children).some(c => (c.innerText||"").trim() === txt);
                 if (dup) continue;
                 const r = e.getBoundingClientRect();
                 if (!r.width) continue;
@@ -187,7 +187,7 @@ jobs:
               const els = Array.from(document.querySelectorAll('div,button,a,li'));
               for (const e of els) {
                 const txt = (e.innerText || "").trim();
-                if (!txt || txt.length > 90) continue;
+                if (!txt || txt.length > 130) continue;
                 const lines = txt.split("\n").map(x=>x.trim()).filter(Boolean);
                 if (lines.length < 2) continue;
                 if (lines[lines.length-1] !== bb) continue;
@@ -211,14 +211,14 @@ jobs:
                 const key = c.title + "|" + c.badge;
                 if (seen.has(key)) continue;
                 seen.add(key);
-                if (i >= 8) break;
+                if (i >= 6) break;
                 i++;
                 tried++;
                 const beforePages = ctxPages();
                 const beforeText = await page.evaluate(() => (document.body.innerText||"").replace(/\s+/g," "));
                 const clicked = await clickCard(c.title, c.badge);
                 if (!clicked) { secSummary.push({ section: L, card: c.title, clicked: false }); continue; }
-                await page.waitForTimeout(1800);
+                await page.waitForTimeout(1600);
                 let np = ctxPages().find(p => !beforePages.includes(p));
                 let how = "";
                 let info = {};
@@ -253,7 +253,7 @@ jobs:
                 const t = (e.textContent || "").trim();
                 if (t.length > 2 && t.length < 40 && /Your Phar/i.test(t) && e.children.length === 0) {
                   const cs = getComputedStyle(e); const r = e.getBoundingClientRect();
-                  out.push({ text: t, w: Math.round(r.width), cw: e.clientWidth, sw: e.scrollWidth, overflow: cs.overflow, ws: cs.whiteSpace, size: cs.fontSize, parentW: e.parentElement ? Math.round(e.parentElement.getBoundingClientRect().width) : null, parentOverflow: e.parentElement ? getComputedStyle(e.parentElement).overflow : null });
+                  out.push({ text: t, y: Math.round(r.y), h: Math.round(r.height), vh: window.innerHeight, w: Math.round(r.width), overflow: cs.overflow, size: cs.fontSize, parentOverflow: e.parentElement ? getComputedStyle(e.parentElement).overflow : null });
                 }
               }
               return out;
@@ -262,7 +262,7 @@ jobs:
               const out = [];
               for (const e of document.querySelectorAll('*')) {
                 const t = (e.textContent || "").trim();
-                if (t.includes("تقارير الضرائب") && t.length < 200 && e.children.length < 6) {
+                if (t.includes("تقارير الضرائب") && t.length < 300 && e.children.length < 12) {
                   out.push({ text: t.replace(/\s+/g," ").slice(0,120), title: e.getAttribute("title") || "", aria: e.getAttribute("aria-label") || "" });
                   if (out.length > 3) break;
                 }
