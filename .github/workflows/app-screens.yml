@@ -151,46 +151,128 @@ jobs:
               break;
             }
             await shot("final");
+            const ctxPages = () => ctx.pages().filter(p => !p.url().startsWith("devtools://"));
             const labels = ["الرئيسية","لوحة التحكم","المبيعات","المخزون","المشتريات والموردون","الإدارة المالية","الموظفين","العملاء","التوصيل والطلبات","الذكاء الاصطناعي","مميزات إضافية","النظام","مساعدة"];
-            const heading = () => page.evaluate(() => {
-              const t = (document.body.innerText||"").replace(/\s+/g," ");
-              const i = t.indexOf("بحث في البرنامج");
-              return (i >= 0 ? t.slice(i + 15) : t).slice(0, 120).trim();
+            const navTo = async (L) => page.evaluate((lab) => {
+              const vw = window.innerWidth;
+              const els = Array.from(document.querySelectorAll('a,button,div,span,li'));
+              const cand = els.filter(e => e.textContent.trim() === lab && e.offsetParent !== null);
+              if (!cand.length) return false;
+              const side = cand.filter(e => e.getBoundingClientRect().x > vw * 0.7);
+              const el = side.length ? side[side.length-1] : cand[cand.length-1];
+              el.scrollIntoView({ block: "center" });
+              el.click();
+              return true;
+            }, L);
+            const listCards = () => page.evaluate(() => {
+              const bad = /^(جاهز|جزئي|قريب|قريبًا|غير متاح)$/;
+              const els = Array.from(document.querySelectorAll('div,button,a,li'));
+              const res = [];
+              for (const e of els) {
+                const txt = (e.innerText || "").trim();
+                if (!txt || txt.length > 90) continue;
+                const lines = txt.split("\n").map(x=>x.trim()).filter(Boolean);
+                if (lines.length < 2 || lines.length > 4) continue;
+                if (!bad.test(lines[lines.length-1])) continue;
+                const dup = Array.from(e.children).some(c => (c.innerText||"").trim().endsWith(lines[lines.length-1]));
+                if (dup) continue;
+                const r = e.getBoundingClientRect();
+                if (!r.width) continue;
+                res.push({ title: lines.slice(0,-1).join(" / "), badge: lines[lines.length-1] });
+              }
+              return res;
             });
-            let walked = 0;
-            for (const L of labels) {
-              const hit = await page.evaluate((lab) => {
-                const vw = window.innerWidth;
-                const els = Array.from(document.querySelectorAll('a,button,div,span,li'));
-                const cand = els.filter(e => e.textContent.trim() === lab && e.offsetParent !== null);
-                if (!cand.length) return false;
-                // prefer the sidebar (right edge in RTL), then the last in DOM
-                const side = cand.filter(e => e.getBoundingClientRect().x > vw * 0.7);
-                const el = side.length ? side[side.length-1] : cand[cand.length-1];
-                el.scrollIntoView({ block: "center" });
-                el.click();
+            const clickCard = (t, b) => page.evaluate(([tt,bb]) => {
+              const bad = /^(جاهز|جزئي|قريب|قريبًا|غير متاح)$/;
+              const els = Array.from(document.querySelectorAll('div,button,a,li'));
+              for (const e of els) {
+                const txt = (e.innerText || "").trim();
+                if (!txt || txt.length > 90) continue;
+                const lines = txt.split("\n").map(x=>x.trim()).filter(Boolean);
+                if (lines.length < 2) continue;
+                if (lines[lines.length-1] !== bb) continue;
+                if (lines.slice(0,-1).join(" / ") !== tt) continue;
+                e.scrollIntoView({ block: "center" });
+                e.click();
                 return true;
-              }, L);
-              if (!hit) { log.push({ nav: L, notfound: true }); console.log("nav not found:", L); continue; }
-              await page.waitForTimeout(3200);
-              const h = await page.evaluate(() => {
-                const t = (document.body.innerText||"").replace(/\s+/g," ");
-                const m = t.match(/Digital Nerve Smart Pharmacy Management (.*)$/);
-                return (m ? m[1] : t).slice(0, 700);
-              });
-              const badges = await page.evaluate(() => {
-                const t = (document.body.innerText||"");
-                const c = (w) => (t.match(new RegExp(w, "g"))||[]).length;
-                return { ready: c("جاهز"), partial: c("جزئي"), soon: c("قريب"), missing: c("غير متاح") };
-              });
-              const nm = L.replace(/[^\p{L}\p{N}]+/gu,"_").slice(0,24) || "screen";
-              await shot("nav-" + nm);
-              log.push({ nav: L, heading: h, badges });
-              console.log("nav ok:", L, "| badges:", JSON.stringify(badges), "| head:", h.slice(0,80));
-              walked++;
+              }
+              return false;
+            }, [t, b]);
+            const secSummary = [];
+            let opened = 0, tried = 0;
+            for (const L of labels) {
+              if (!(await navTo(L))) { console.log("nav not found:", L); secSummary.push({ section: L, notfound: true }); continue; }
+              await page.waitForTimeout(2600);
+              const sec = L.replace(/[^\p{L}\p{N}]+/gu, "_").slice(0,20);
+              const cards = await listCards();
+              const seen = new Set();
+              let ok = 0, i = 0;
+              for (const c of cards) {
+                const key = c.title + "|" + c.badge;
+                if (seen.has(key)) continue;
+                seen.add(key);
+                if (i >= 8) break;
+                i++;
+                tried++;
+                const beforePages = ctxPages();
+                const beforeText = await page.evaluate(() => (document.body.innerText||"").replace(/\s+/g," "));
+                const clicked = await clickCard(c.title, c.badge);
+                if (!clicked) { secSummary.push({ section: L, card: c.title, clicked: false }); continue; }
+                await page.waitForTimeout(1800);
+                let np = ctxPages().find(p => !beforePages.includes(p));
+                let how = "";
+                let info = {};
+                if (np) {
+                  how = "new-window";
+                  await np.waitForLoadState("domcontentloaded").catch(()=>{});
+                  await np.waitForTimeout(2500);
+                  info = await np.evaluate(() => ({ title: document.title, text: (document.body.innerText||"").replace(/\s+/g," ").slice(0,300), inputs: document.querySelectorAll("input,select,textarea").length, buttons: document.querySelectorAll("button").length }));
+                  await np.screenshot({ path: path.join(out, "card-" + sec + "-" + String(i).padStart(2,"0") + ".png") }).catch(()=>{});
+                  await np.close().catch(()=>{});
+                } else {
+                  const afterText = await page.evaluate(() => (document.body.innerText||"").replace(/\s+/g," "));
+                  if (afterText !== beforeText) {
+                    how = "same-window";
+                    info = await page.evaluate(() => ({ title: document.title, text: (document.body.innerText||"").replace(/\s+/g," ").slice(0,300), inputs: document.querySelectorAll("input,select,textarea").length, buttons: document.querySelectorAll("button").length }));
+                    await page.screenshot({ path: path.join(out, "card-" + sec + "-" + String(i).padStart(2,"0") + ".png") }).catch(()=>{});
+                    await navTo(L); await page.waitForTimeout(1500);
+                  } else { how = "nothing"; }
+                }
+                const isSoon = /قريب|غير متاح|تحت التطوير/.test(info.text || "");
+                if (how !== "nothing" && !isSoon) ok++;
+                if (how !== "nothing") opened++;
+                console.log("card:", L, "|", c.title, "|", c.badge, "|", how, "| soon:", isSoon, "| inputs:", info.inputs, "|", (info.title||"").slice(0,40));
+                secSummary.push({ section: L, card: c.title, badge: c.badge, how, isSoon, inputs: info.inputs, buttons: info.buttons, title: info.title, text: (info.text||"").slice(0,160) });
+              }
+              secSummary.push({ section: L, cards: seen.size, openedReal: ok });
+              console.log("SECTION:", L, "| cards:", seen.size, "| opened real:", ok);
             }
-            console.log("WALKED:", walked, "of", labels.length);
-            const fin = await page.evaluate(() => ({ url: location.href, title: document.title, text: (document.body.innerText||"").replace(/\s+/g," ").slice(0,1500), inputs: document.querySelectorAll("input").length, buttons: document.querySelectorAll("button").length, links: document.querySelectorAll("a").length }));
+            const sb = await page.evaluate(() => {
+              const out = [];
+              for (const e of document.querySelectorAll('*')) {
+                const t = (e.textContent || "").trim();
+                if (t.length > 2 && t.length < 40 && /Your Phar/i.test(t) && e.children.length === 0) {
+                  const cs = getComputedStyle(e); const r = e.getBoundingClientRect();
+                  out.push({ text: t, w: Math.round(r.width), cw: e.clientWidth, sw: e.scrollWidth, overflow: cs.overflow, ws: cs.whiteSpace, size: cs.fontSize, parentW: e.parentElement ? Math.round(e.parentElement.getBoundingClientRect().width) : null, parentOverflow: e.parentElement ? getComputedStyle(e.parentElement).overflow : null });
+                }
+              }
+              return out;
+            });
+            const tax = await page.evaluate(() => {
+              const out = [];
+              for (const e of document.querySelectorAll('*')) {
+                const t = (e.textContent || "").trim();
+                if (t.includes("تقارير الضرائب") && t.length < 200 && e.children.length < 6) {
+                  out.push({ text: t.replace(/\s+/g," ").slice(0,120), title: e.getAttribute("title") || "", aria: e.getAttribute("aria-label") || "" });
+                  if (out.length > 3) break;
+                }
+              }
+              return out;
+            });
+            console.log("SIDEBAR-PROBE:", JSON.stringify(sb));
+            console.log("TAX-PROBE:", JSON.stringify(tax));
+            console.log("TOTALS:", "cards tried", tried, "| opened", opened);
+            fs.writeFileSync(path.join(out, "sections.json"), JSON.stringify({ secSummary, sb, tax, tried, opened }, null, 1));
             fs.writeFileSync(path.join(out, "final.json"), JSON.stringify({ stage, fin, log }, null, 1));
             console.log("STAGE:", stage, "| inputs", fin.inputs, "| buttons", fin.buttons, "| links", fin.links);
             console.log("TEXT:", fin.text.slice(0,400));
