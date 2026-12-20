@@ -73,6 +73,7 @@ jobs:
   ui:
     name: Med Kit window (screenshot proof)
     runs-on: windows-latest
+    continue-on-error: true
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4

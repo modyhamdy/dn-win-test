@@ -314,14 +314,23 @@ BEGIN
   DROP DATABASE [$DatabaseName];
 END
 "@
+    # The provider we were handed points AT the database we want to drop, and SQL
+    # Server refuses to drop the database its own session is sitting in. Talk to
+    # master instead, whichever provider came in.
+    $master = $Provider
+    try {
+        if ($Provider.Kind -eq 'sql' -and $Provider.Database -ne 'master') {
+            $master = New-SqlProvider -DataSource $Provider.DataSource -Database 'master' -User $Provider.User -WindowsAuth:([bool]$Provider.WindowsAuth)
+        }
+    } catch { $master = $Provider }
     for ($i = 1; $i -le $Attempts; $i++) {
         $result.Attempts = $i
         try { [System.Data.SqlClient.SqlConnection]::ClearAllPools() } catch { }
-        try { [void](Invoke-SqlNonQuery -Provider $Provider -Query $q -Timeout 300) }
+        try { [void](Invoke-SqlNonQuery -Provider $master -Query $q -Timeout 300) }
         catch { $result.Error = $_.Exception.Message }
         Start-Sleep -Milliseconds 800
         try {
-            $still = Get-SqlScalar -Provider $Provider -Query "SELECT DB_ID(N'$DatabaseName')"
+            $still = Get-SqlScalar -Provider $master -Query "SELECT DB_ID(N'$DatabaseName')"
             if ($null -eq $still -or [string]::IsNullOrWhiteSpace([string]$still)) {
                 $result.Dropped = $true; $result.StillThere = $false; $result.Error = ''
                 return $result

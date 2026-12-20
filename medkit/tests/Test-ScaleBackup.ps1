@@ -48,8 +48,12 @@ $report.machine = [ordered]@{ os = [string]$os.Caption; ps = $PSVersionTable.PSV
 Say ("{0} | PowerShell {1} | {2} cores" -f $os.Caption, $PSVersionTable.PSVersion, $env:NUMBER_OF_PROCESSORS)
 
 # --------------------------------------------------------------- the shape ---
-$plan = @((Get-Content -LiteralPath $PlanPath -Raw -Encoding UTF8) | ConvertFrom-Json)
-$plan = @($plan | Sort-Object -Property rows -Descending)
+$rawPlan = Get-Content -LiteralPath $PlanPath -Raw -Encoding UTF8 | ConvertFrom-Json
+$planList = New-Object System.Collections.ArrayList
+foreach ($item in $rawPlan) {
+    [void]$planList.Add([pscustomobject]@{ name = [string]$item.name; rows = [long]$item.rows; columns = @($item.columns) })
+}
+$plan = @($planList | Sort-Object -Property rows -Descending)
 $shapeRows = 0; foreach ($t in $plan) { $shapeRows += [long]$t.rows }
 $report.shape = [ordered]@{
     tables = $plan.Count; rows = $shapeRows
