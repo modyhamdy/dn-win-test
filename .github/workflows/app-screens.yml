@@ -130,7 +130,9 @@ jobs:
                   await ins2.nth(1).fill("Test12345");
                 }
                 await shot("login-filled");
-                const p5 = await press(["دخول","Login","تسجيل الدخول"]);
+                let p5 = null;
+                try { await ins2.nth(1).press("Enter", { timeout: 3000 }); p5 = "enter-key"; } catch(e) { console.log("enter failed:", e.message.split("\n")[0]); }
+                if (!p5) { p5 = await press(["دخول","Login"]); }
                 console.log("login pressed:", p5);
                 await page.waitForTimeout(12000);
                 continue;
