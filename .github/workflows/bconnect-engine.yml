@@ -102,12 +102,18 @@ jobs:
             "prefix {0}: {1} error(s) {2}" -f $n, $(if ($errs) { $errs.Count } else { 0 }), $first
           }
 
-      - name: Render the B-Connect screen
+      - name: Render the B-Connect screen (bounded to five minutes)
         shell: powershell
         continue-on-error: true
         run: |
-          New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\ui" | Out-Null
-          & "$PWD\medkit\MedKit.UiProof.ps1" -OutDir "$env:RUNNER_TEMP\ui"
+          $ui = Join-Path $env:RUNNER_TEMP 'ui'
+          New-Item -ItemType Directory -Force -Path $ui | Out-Null
+          $argl = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "$PWD\medkit\MedKit.UiProof.ps1", '-OutDir', $ui)
+          $p = Start-Process -FilePath 'powershell.exe' -ArgumentList $argl -PassThru -NoNewWindow
+          if ($p.WaitForExit(300000)) { "render exit=$($p.ExitCode)" }
+          else { "TIMEOUT: the render was still running after 300s and was killed"; try { $p.Kill() } catch { } }
+          if (Test-Path (Join-Path $ui 'stage.txt')) { "last stage: " + ((Get-Content (Join-Path $ui 'stage.txt') -Raw).Trim()) }
+          Get-ChildItem $ui | ForEach-Object { "artifact {0} {1} bytes" -f $_.Name, $_.Length }
 
       - uses: actions/upload-artifact@v4
         if: always()

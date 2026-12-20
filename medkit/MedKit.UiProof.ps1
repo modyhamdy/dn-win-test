@@ -15,7 +15,14 @@ $script:IsWin = $true
 if (-not $OutDir) { $OutDir = Join-Path $Here 'out' }
 if (-not (Test-Path $OutDir)) { New-Item -ItemType Directory -Path $OutDir | Out-Null }
 
+function Set-Stage {
+    param([string]$Text)
+    try { Set-Content -LiteralPath (Join-Path $OutDir 'stage.txt') -Value $Text -Encoding UTF8 } catch { }
+}
+
+
 # ---------------------------------------------------------------- real scan
+Set-Stage 'device scan'
 $scan = Get-DeviceRequirements -AppRoot $Here
 $scanText = Format-DeviceRequirements -Report $scan
 $scanText | Set-Content -LiteralPath (Join-Path $OutDir 'device-scan.txt') -Encoding UTF8
@@ -25,7 +32,9 @@ Write-Host ('Verdict (ar): ' + $scan.VerdictAr)
 
 # ------------------------------------------------- real SQL Server attempt
 $sqlLines = New-Object System.Collections.ArrayList
+Set-Stage 'sql instances'
 $instances = @(Get-SqlInstances)
+Set-Stage 'sql instances done'
 Write-Host ''
 Write-Host ("SQL instances found: " + $instances.Count)
 foreach ($i in $instances) { Write-Host ("  {0}  version={1}  edition={2}  state={3}" -f $i.DataSource, $i.Version, $i.Edition, $i.State) }
@@ -35,6 +44,7 @@ foreach ($i in $instances) { [void]$sqlLines.Add(("  {0} · {1} · {2}" -f $i.Da
 $connProof = 'no SQL Server instance on this runner'
 if ($instances.Count -gt 0) {
     $target = $instances[0]
+    Set-Stage 'sql connect'
     try {
         $prov = New-SqlProvider -DataSource $target.DataSource -Database 'master' -WindowsAuth
         $masked = ($prov.ConnectionString -split ';' | Where-Object { $_ -and $_ -notmatch '(?i)password' }) -join ';'
@@ -284,15 +294,11 @@ function Add-Status {
     $Form.Controls.Add($bar)
 }
 
-function Set-Stage {
-    param([string]$Text)
-    try { Set-Content -LiteralPath (Join-Path $OutDir 'stage.txt') -Value $Text -Encoding UTF8 } catch { }
-}
-
 function Save-Form {
     param($Form, [string]$Name)
     Set-Stage ('drawing ' + $Name)
-    $Form.Show()
+    try { $Form.Show() } catch { Write-Host ('show failed: ' + $_.Exception.Message) }
+    try { [void]$Form.Handle } catch { Write-Host ('handle failed: ' + $_.Exception.Message) }
     [System.Windows.Forms.Application]::DoEvents()
     Start-Sleep -Milliseconds 800
     [System.Windows.Forms.Application]::DoEvents()
