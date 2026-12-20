@@ -1,12 +1,12 @@
 {
- "stage": "login",
+ "stage": "main",
  "fin": {
   "url": "file:///D:/a/_temp/dn-app/resources/app.asar/app/index.html",
   "title": "Digital Nerve",
-  "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management تسجيل الدخول المستخدم كلمة المرور دخول نسيت كلمة المرور؟ © 2026 ديجيتال نيرف لإدارة الصيدليات والتسويق (Digital Nerve). جميع الحقوق محفوظة. · الشروط مفتاح الاسترداد / Recovery key احتفظ بهذا المفتاح في مكان آمن (اكتبه على ورقة). هو الطريقة الوحيدة لاستعادة حساب المالك إذا نسيت كلمة المرور، ولن يُعرض مرة أخرى. Keep this key safe. It is the only way to recover the owner account if the password is forgotten. It will not be shown again. M83B-AQDT-QX36-QBAV-8T3E-NZYF نسخ / Copy طباعة / Print سجّلت المفتاح في مكان آمن / I saved the key متابعة / Continue",
-  "inputs": 3,
-  "buttons": 6,
-  "links": 2
+  "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ▾ إدارة الأصناف والأدوية والمستلزمات إدارة الباركود والأكواد البديلة تسجيل التشغيلات (أرقام التشغيلة) تسجيل تاريخ الإنتاج والصلاحية تنبيهات قرب انتهاء الصلاحية إدارة الحد الأدنى والأقصى للمخزون الجرد الدوري والمفاجئ تسجيل التالف والمرتجعات للموردين حساب متوسط تكلفة الشراء تتبع حركة كل صنف البدائل الذكية بالمادة الفعالة والجرعة مخزن المنتهي سجل النواقص (تلقائي) مناطق التخزين والأصناف صعبة التوفير طباعة ملصقات الباركود والسعر تنبيه تغيّر سعر صنف من قائمة الأدوية توقع المبيعات واقتراح إعادة الطلب عروض تصفية الأصناف القريبة من الانتهاء المخازن (أكثر من مخزن) تحويل بين المخازن تقرير حركة المخزون حركة المخزون — تفصيلي المشتريات والموردون ◂ الإدارة المالية ◂ الموظفين ◂ العملاء ◂ التوصيل والطلبات ◂ الذكاء الاصطناعي ◂ مميزات إضافية ◂ النظام ◂ مساعدة خروج Your Pharmacy... Our Care ☰ اختبار ويندوز مدير (صاحب الصيدلية) - لا توجد وردية 0 الأحد ٢٠ ديسمبر ٢٠٢٦ ١١:٤٧ ص رجوع v0.1.75 المخزون إدارة الأصناف والأدوية والمستلزمات جاهز إدارة الباركود والأكواد البديلة جاهز تسجيل التشغيلات (أرقام التشغيلة) جاهز تسجيل تاريخ الإنتاج والصلاحية جاهز تنبيهات قرب انتهاء الصلاحية جاهز إدارة الحد الأدنى والأقصى للمخزون جاهز الجرد الدوري والمفاجئ جاهز تسجيل التالف والمرتجعات للموردين جاهز حساب متوسط تكلفة الشراء جاهز تتبع حركة كل صنف جاهز البدائل الذكية بالمادة الفعالة والجرعة جاهز مخزن المنتهي جاهز سجل النواقص (تلقائي) جاهز مناطق التخزين والأصناف صعبة التوفير جاهز طباعة ملصقات الباركود",
+  "inputs": 1,
+  "buttons": 19,
+  "links": 0
  },
  "log": [
   {
@@ -26,28 +26,78 @@
   },
   {
    "iter": 3,
-   "inputs": 3,
-   "head": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management تسجيل الدخول المستخدم كلمة المرور دخول نسيت كلمة المرور"
+   "inputs": 2,
+   "head": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات وال"
   },
   {
    "iter": 4,
-   "inputs": 3,
-   "head": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management تسجيل الدخول المستخدم كلمة المرور دخول نسيت كلمة المرور"
+   "inputs": 1,
+   "head": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات وال"
   },
   {
-   "iter": 5,
-   "inputs": 3,
-   "head": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management تسجيل الدخول المستخدم كلمة المرور دخول نسيت كلمة المرور"
+   "nav": "الرئيسية",
+   "changed": false,
+   "head": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات وال"
   },
   {
-   "iter": 6,
-   "inputs": 3,
-   "head": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management تسجيل الدخول المستخدم كلمة المرور دخول نسيت كلمة المرور"
+   "nav": "لوحة التحكم",
+   "changed": false,
+   "head": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات وال"
   },
   {
-   "iter": 7,
-   "inputs": 3,
-   "head": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management تسجيل الدخول المستخدم كلمة المرور دخول نسيت كلمة المرور"
+   "nav": "المبيعات",
+   "changed": false,
+   "head": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ◂ المشتريات وال"
+  },
+  {
+   "nav": "المخزون",
+   "changed": true,
+   "head": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ▾ إدارة الأصناف"
+  },
+  {
+   "nav": "المشتريات والموردون",
+   "changed": false,
+   "head": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ▾ إدارة الأصناف"
+  },
+  {
+   "nav": "الإدارة المالية",
+   "changed": false,
+   "head": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ▾ إدارة الأصناف"
+  },
+  {
+   "nav": "الموظفين",
+   "changed": false,
+   "head": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ▾ إدارة الأصناف"
+  },
+  {
+   "nav": "العملاء",
+   "changed": false,
+   "head": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ▾ إدارة الأصناف"
+  },
+  {
+   "nav": "التوصيل والطلبات",
+   "changed": false,
+   "head": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ▾ إدارة الأصناف"
+  },
+  {
+   "nav": "الذكاء الاصطناعي",
+   "changed": false,
+   "head": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ▾ إدارة الأصناف"
+  },
+  {
+   "nav": "مميزات إضافية",
+   "changed": false,
+   "head": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ▾ إدارة الأصناف"
+  },
+  {
+   "nav": "النظام",
+   "changed": false,
+   "head": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ▾ إدارة الأصناف"
+  },
+  {
+   "nav": "مساعدة",
+   "changed": false,
+   "head": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management الرئيسية لوحة التحكم المبيعات ◂ المخزون ▾ إدارة الأصناف"
   }
  ]
 }
