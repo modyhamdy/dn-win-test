@@ -129,8 +129,17 @@ if ($InstallExpress) {
     $report.engine.expressMediaBytes = $mediaBytes
     Write-Host ("     media on disk: {0:N1} MB" -f ($mediaBytes / 1MB))
 
-    $setup = Get-ChildItem -LiteralPath $media -Recurse -Filter 'SETUP.EXE' -File -ErrorAction SilentlyContinue | Select-Object -First 1
-    if (-not $setup) { throw 'Express media has no SETUP.EXE' }
+    $setup = Get-ChildItem -LiteralPath $media -Recurse -File -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -ieq 'SETUP.EXE' } | Select-Object -First 1
+    if (-not $setup) {
+        $setup = Get-ChildItem -LiteralPath $media -Recurse -File -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -imatch '^SQLEXPR.*[.]exe$' } | Select-Object -First 1
+    }
+    if (-not $setup) {
+        $found = @(Get-ChildItem -LiteralPath $media -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { $_.Name }) -join ', '
+        throw ("Express media has no SETUP.EXE and no SQLEXPR*.exe. Files: " + $found)
+    }
+    Write-Host ("     installer: " + $setup.FullName + " (" + [Math]::Round($setup.Length / 1MB, 1) + " MB)")
     $before = Get-DirSize -Path 'C:\Program Files\Microsoft SQL Server'
     $install = Measure-Block {
         $installArgs = @(
@@ -301,6 +310,27 @@ Add-Step -Name 'MedKit end-to-end run' -Status $(if ($run.Value -eq 0) { 'pass' 
 $report.run = [ordered]@{
     exitCode = $run.Value; seconds = [Math]::Round($run.Seconds, 2)
     sourceUnchanged = ($shaBefore -eq $shaAfter)
+}
+# phase timings straight out of the log the tool wrote
+$phase = [ordered]@{ restoreSeconds = $null; gateSeconds = $null; exportSeconds = $null }
+if (Test-Path (Join-Path $runOut 'medkit.log')) {
+    $logLines = @(Get-Content -LiteralPath (Join-Path $runOut 'medkit.log') -Encoding UTF8)
+    $stampOf = {
+        param($pattern)
+        $l = $logLines | Where-Object { $_ -match $pattern } | Select-Object -First 1
+        if (-not $l) { return $null }
+        $t = ($l -split ' ')[0]
+        try { return [datetime]::ParseExact($t, 'HH:mm:ss', $null) } catch { return $null }
+    }
+    $tConn = & $stampOf 'Connected:'
+    $tGate = & $stampOf 'Running the import gate'
+    $tFound = & $stampOf 'Found [0-9]+ tables'
+    $tDone = & $stampOf 'DONE:'
+    if ($tConn -and $tGate) { $phase.restoreSeconds = [Math]::Round(($tGate - $tConn).TotalSeconds, 1) }
+    if ($tGate -and $tFound) { $phase.gateSeconds = [Math]::Round(($tFound - $tGate).TotalSeconds, 1) }
+    if ($tFound -and $tDone) { $phase.exportSeconds = [Math]::Round(($tDone - $tFound).TotalSeconds, 1) }
+    $report.run.phases = $phase
+    Write-Host ("     phases: restore {0}s, gate {1}s, export {2}s" -f $phase.restoreSeconds, $phase.gateSeconds, $phase.exportSeconds)
 }
 if (Test-Path (Join-Path $runOut 'medkit.log')) {
     Write-Host '  --- medkit.log (last 40 lines) ---'

@@ -437,8 +437,13 @@ function Invoke-MedKit {
             }
 
             if (-not $Simulate -and -not $KeepDatabase) {
-                Drop-TempDatabase -Provider $provider -DatabaseName $ctx.DatabaseName
-                Write-Log "Dropped the temporary database $($ctx.DatabaseName)"
+                $drop = Drop-TempDatabase -Provider $provider -DatabaseName $ctx.DatabaseName
+                if ($drop.Dropped) {
+                    Write-Log "Dropped the temporary database $($ctx.DatabaseName) (verified: DB_ID is gone)"
+                } else {
+                    Write-Log "Could not drop the temporary database $($ctx.DatabaseName) after $($drop.Attempts) attempts: $($drop.Error)" 'WARN'
+                    [void]$ctx.Warnings.Add("قاعدة العمل المؤقتة $($ctx.DatabaseName) لسه موجودة على SQL Server — امسحها بإيدك من Management Studio لما تخلص، أو ادي الأداة صلاحية تانية.")
+                }
             }
         }
 
@@ -464,8 +469,9 @@ function Invoke-MedKit {
         Write-Log ("STOPPED (en): " + $stopEn) 'ERROR'
         if ($provider -and $ctx.DatabaseName -and -not $KeepDatabase) {
             try {
-                Drop-TempDatabase -Provider $provider -DatabaseName $ctx.DatabaseName
-                Write-Log "Cleaned up the temporary database $($ctx.DatabaseName) after the stop"
+                $drop2 = Drop-TempDatabase -Provider $provider -DatabaseName $ctx.DatabaseName
+                if ($drop2.Dropped) { Write-Log "Cleaned up the temporary database $($ctx.DatabaseName) after the stop" }
+                else { Write-Log "Temporary database $($ctx.DatabaseName) is still there: $($drop2.Error)" 'WARN' }
             } catch { }
         }
         $ctx.Warnings = @($ctx.Warnings) + @("Stopped: $stopEn")

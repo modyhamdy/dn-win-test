@@ -298,7 +298,12 @@ function Restore-BackupToDatabase {
 }
 
 function Drop-TempDatabase {
-    param([pscustomobject]$Provider, [string]$DatabaseName)
+    <#
+      "Dropped" has to mean the database is gone, not that a statement was sent.
+      The drop is retried, then verified with DB_ID before anyone says it worked.
+    #>
+    param([pscustomobject]$Provider, [string]$DatabaseName, [int]$Attempts = 3)
+    $result = [pscustomobject]@{ Dropped = $false; StillThere = $true; Error = ''; Attempts = 0 }
     $q = @"
 IF DB_ID(N'$DatabaseName') IS NOT NULL
 BEGIN
@@ -306,7 +311,20 @@ BEGIN
   DROP DATABASE [$DatabaseName];
 END
 "@
-    try { [void](Invoke-SqlNonQuery -Provider $Provider -Query $q -Timeout 300) } catch { }
+    for ($i = 1; $i -le $Attempts; $i++) {
+        $result.Attempts = $i
+        try { [void](Invoke-SqlNonQuery -Provider $Provider -Query $q -Timeout 300) }
+        catch { $result.Error = $_.Exception.Message }
+        Start-Sleep -Milliseconds 800
+        try {
+            $still = Get-SqlScalar -Provider $Provider -Query "SELECT DB_ID(N'$DatabaseName')"
+            if ($null -eq $still -or [string]::IsNullOrWhiteSpace([string]$still)) {
+                $result.Dropped = $true; $result.StillThere = $false; $result.Error = ''
+                return $result
+            }
+        } catch { }
+    }
+    return $result
 }
 
 # ---- provider-neutral table access ---------------------------------------

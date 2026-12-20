@@ -69,3 +69,23 @@ jobs:
           name: bconnect-express
           path: ${{ runner.temp }}/bconnect-express
           if-no-files-found: warn
+
+  ui:
+    name: Med Kit window (screenshot proof)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Render the B-Connect screen
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\ui" | Out-Null
+          & "$PWD\medkit\MedKit.UiProof.ps1" -OutDir "$env:RUNNER_TEMP\ui"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: medkit-ui
+          path: ${{ runner.temp }}/ui
+          if-no-files-found: warn
