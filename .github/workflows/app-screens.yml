@@ -233,14 +233,14 @@ jobs:
                   how = "new-window";
                   await np.waitForLoadState("domcontentloaded").catch(()=>{});
                   await np.waitForTimeout(2500);
-                  info = await np.evaluate(() => ({ title: document.title, text: (document.body.innerText||"").replace(/\s+/g," ").slice(0,300), inputs: document.querySelectorAll("input,select,textarea").length, buttons: document.querySelectorAll("button").length }));
+                  info = await np.evaluate(() => ({ title: document.title, text: (document.body.innerText||"").replace(/\s+/g," ").slice(0,300), inputs: document.querySelectorAll("input,select,textarea").length, buttons: document.querySelectorAll("button").length, hints: ((document.body.innerText||"").match(/!!/g)||[]).length, glyphs: document.querySelectorAll('[class*="hint"],[class*="glyph"]').length }));
                   await np.screenshot({ path: path.join(out, "card-" + sec + "-" + String(i).padStart(2,"0") + ".png") }).catch(()=>{});
                   await np.close().catch(()=>{});
                 } else {
                   const afterText = await page.evaluate(() => (document.body.innerText||"").replace(/\s+/g," "));
                   if (afterText !== beforeText) {
                     how = "same-window";
-                    info = await page.evaluate(() => ({ title: document.title, text: (document.body.innerText||"").replace(/\s+/g," ").slice(0,300), inputs: document.querySelectorAll("input,select,textarea").length, buttons: document.querySelectorAll("button").length }));
+                    info = await page.evaluate(() => ({ title: document.title, text: (document.body.innerText||"").replace(/\s+/g," ").slice(0,300), inputs: document.querySelectorAll("input,select,textarea").length, buttons: document.querySelectorAll("button").length, hints: ((document.body.innerText||"").match(/!!/g)||[]).length, glyphs: document.querySelectorAll('[class*="hint"],[class*="glyph"]').length }));
                     await page.screenshot({ path: path.join(out, "card-" + sec + "-" + String(i).padStart(2,"0") + ".png") }).catch(()=>{});
                     await page.evaluate(() => {
                       const els = Array.from(document.querySelectorAll('button,a,div,span'));
@@ -255,12 +255,27 @@ jobs:
                 const isSoon = /قريب|غير متاح|تحت التطوير/.test(info.text || "");
                 if (how !== "nothing" && !isSoon) ok++;
                 if (how !== "nothing") opened++;
-                console.log("card:", L, "|", c.title, "|", c.badge, "|", how, "| soon:", isSoon, "| inputs:", info.inputs, "|", (info.title||"").slice(0,40));
+                console.log("card:", L, "|", c.title, "|", c.badge, "|", how, "| soon:", isSoon, "| inputs:", info.inputs, "| hints:", info.hints, "| glyphs:", info.glyphs);
                 secSummary.push({ section: L, card: c.title, badge: c.badge, how, isSoon, inputs: info.inputs, buttons: info.buttons, title: info.title, text: (info.text||"").slice(0,160) });
               }
               secSummary.push({ section: L, cards: seen.size, badges: badgeCount, openedReal: ok });
               console.log("SECTION:", L, "| cards:", seen.size, "| badges:", JSON.stringify(badgeCount), "| opened real:", ok);
             }
+            const registry = await page.evaluate(() => {
+              const res = { globals: [], arrays: [] };
+              for (const k of Object.keys(window)) {
+                try { if (/^(DN|__DN|APP|app|Store|store|State|state)/.test(k)) res.globals.push(k + ":" + typeof window[k]); } catch(e){}
+              }
+              for (const k of Object.keys(window)) {
+                try {
+                  const v = window[k];
+                  if (Array.isArray(v) && v.length > 20 && v[0] && typeof v[0] === "object") res.arrays.push({ key: k, n: v.length, fields: Object.keys(v[0]).slice(0,10), sample: v.slice(0,3) });
+                } catch(e){}
+              }
+              return res;
+            });
+            console.log("REGISTRY:", JSON.stringify(registry).slice(0, 4000));
+            fs.writeFileSync(path.join(out, "registry.json"), JSON.stringify(registry, null, 1));
             const sb = await page.evaluate(() => {
               const out = [];
               for (const e of document.querySelectorAll('*')) {
