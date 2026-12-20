@@ -122,6 +122,19 @@ jobs:
                 await page.waitForTimeout(7000);
                 continue;
               }
+              if (t.includes("تسجيل الدخول")) {
+                stage = "login";
+                const ins2 = page.locator("input:not([type=checkbox])");
+                if (await ins2.count() >= 2) {
+                  await ins2.nth(0).fill("owner");
+                  await ins2.nth(1).fill("Test12345");
+                }
+                await shot("login-filled");
+                const p5 = await press(["دخول","Login","تسجيل الدخول"]);
+                console.log("login pressed:", p5);
+                await page.waitForTimeout(12000);
+                continue;
+              }
               if (t.includes("مفتاح الاسترداد")) {
                 stage = "recovery";
                 const st = await tick();
