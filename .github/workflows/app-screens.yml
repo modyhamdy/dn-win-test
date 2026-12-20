@@ -205,13 +205,18 @@ jobs:
               await page.waitForTimeout(2600);
               const sec = L.replace(/[^\p{L}\p{N}]+/gu, "_").slice(0,20);
               const cards = await listCards();
+              const badgeCount = await page.evaluate(() => {
+                const t = (document.body.innerText||"");
+                const c = (w) => (t.match(new RegExp(w, "g"))||[]).length;
+                return { ready: c("جاهز"), partial: c("جزئي"), soon: c("قريب") };
+              });
               const seen = new Set();
               let ok = 0, i = 0;
               for (const c of cards) {
                 const key = c.title + "|" + c.badge;
                 if (seen.has(key)) continue;
                 seen.add(key);
-                if (i >= 6) break;
+                if (i >= 5) break;
                 i++;
                 tried++;
                 const beforePages = ctxPages();
@@ -235,7 +240,14 @@ jobs:
                     how = "same-window";
                     info = await page.evaluate(() => ({ title: document.title, text: (document.body.innerText||"").replace(/\s+/g," ").slice(0,300), inputs: document.querySelectorAll("input,select,textarea").length, buttons: document.querySelectorAll("button").length }));
                     await page.screenshot({ path: path.join(out, "card-" + sec + "-" + String(i).padStart(2,"0") + ".png") }).catch(()=>{});
-                    await navTo(L); await page.waitForTimeout(1500);
+                    await page.evaluate(() => {
+                      const els = Array.from(document.querySelectorAll('button,a,div,span'));
+                      const b = els.find(e => e.textContent.trim() === "رجوع" && e.offsetParent !== null);
+                      if (b) { b.click(); return "back"; }
+                      return "noback";
+                    });
+                    await page.waitForTimeout(1200);
+                    if ((await listCards()).length === 0) { await navTo(L); await page.waitForTimeout(1500); }
                   } else { how = "nothing"; }
                 }
                 const isSoon = /قريب|غير متاح|تحت التطوير/.test(info.text || "");
@@ -244,8 +256,8 @@ jobs:
                 console.log("card:", L, "|", c.title, "|", c.badge, "|", how, "| soon:", isSoon, "| inputs:", info.inputs, "|", (info.title||"").slice(0,40));
                 secSummary.push({ section: L, card: c.title, badge: c.badge, how, isSoon, inputs: info.inputs, buttons: info.buttons, title: info.title, text: (info.text||"").slice(0,160) });
               }
-              secSummary.push({ section: L, cards: seen.size, openedReal: ok });
-              console.log("SECTION:", L, "| cards:", seen.size, "| opened real:", ok);
+              secSummary.push({ section: L, cards: seen.size, badges: badgeCount, openedReal: ok });
+              console.log("SECTION:", L, "| cards:", seen.size, "| badges:", JSON.stringify(badgeCount), "| opened real:", ok);
             }
             const sb = await page.evaluate(() => {
               const out = [];
@@ -253,7 +265,9 @@ jobs:
                 const t = (e.textContent || "").trim();
                 if (t.length > 2 && t.length < 40 && /Your Phar/i.test(t) && e.children.length === 0) {
                   const cs = getComputedStyle(e); const r = e.getBoundingClientRect();
-                  out.push({ text: t, y: Math.round(r.y), h: Math.round(r.height), vh: window.innerHeight, w: Math.round(r.width), overflow: cs.overflow, size: cs.fontSize, parentOverflow: e.parentElement ? getComputedStyle(e.parentElement).overflow : null });
+                  const chain = []; let q = e;
+                  for (let k=0;k<4 && q;k++) { const rr=q.getBoundingClientRect(); const c2=getComputedStyle(q); chain.push({tag:q.tagName, cls:(q.className||"").toString().slice(0,40), x:Math.round(rr.x), y:Math.round(rr.y), w:Math.round(rr.width), h:Math.round(rr.height), ov:c2.overflow, ws:c2.whiteSpace, to:c2.textOverflow}); q=q.parentElement; }
+                  out.push({ text: t, y: Math.round(r.y), vh: window.innerHeight, w: Math.round(r.width), overflow: cs.overflow, chain });
                 }
               }
               return out;
