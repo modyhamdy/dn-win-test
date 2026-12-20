@@ -1,0 +1,67 @@
+name: stub-build
+
+# SCR-311 measurement vehicle: an installer built by the same electron-builder + the same build/installer.nsh
+# as the real product, with the same productName/appId, so installing it over a real Digital Nerve install
+# exercises the real upgrade path. variant=fixed carries the SCR-311 fix, variant=plain is the control.
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: 'fixed | plain'
+        required: true
+        default: 'fixed'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: اختيار نسخة installer.nsh
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $v = '${{ inputs.variant }}'
+          Copy-Item "stub/build/installer.$v.nsh" "stub/build/installer.nsh" -Force
+          $n = (Select-String -Path "stub/build/installer.nsh" -Pattern 'SCR-311' | Measure-Object).Count
+          "INFO | include=$v · سطور SCR-311=$n"
+
+      - name: npm install
+        working-directory: stub
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          npm install --no-audit --no-fund
+
+      - name: بناء المثبت
+        working-directory: stub
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          npx electron-builder --win --x64 --publish never
+          Get-ChildItem dist | Select-Object Name,Length | Format-Table | Out-String
+
+      - name: نشر الملف كأصل إصدار
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = "stub-${{ inputs.variant }}"
+          $exe = Get-ChildItem stub\dist -Filter '*.exe' -File | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
+          if (-not $exe) { throw "FAIL | مفيش مثبت في dist" }
+          $sha = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLower()
+          "INFO | file=$($exe.Name) · bytes=$($exe.Length) · sha256=$sha"
+          gh release view $tag 2>$null | Out-Null
+          if ($LASTEXITCODE -ne 0) { gh release create $tag -t $tag -n "SCR-311 installer harness ($tag)" }
+          gh release upload $tag $exe.FullName --clobber
+          "URL | https://github.com/modyhamdy/dn-win-test/releases/download/$tag/$($exe.Name)"
+          "SHA | $sha"
