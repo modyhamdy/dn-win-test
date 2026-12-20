@@ -155,26 +155,25 @@ jobs:
                 try { r.cartLen = (typeof cart !== "undefined" && cart) ? cart.length : null; } catch(e) { r.cartLen = "err"; }
                 return r;
               });
-              note({ step: "cart", sale });
-    await page.waitForTimeout(2200);
-    await page.screenshot({ path: path.join(out, "73-cart.png") });
-    const okBtn = await press(["موافق","OK"]);
-    note({ step: "cart-confirm", okBtn });
-    await page.waitForTimeout(2000);
-    const cash = await press(["نقدي"]);
-    note({ step: "pay-method", cash });
-    await page.waitForTimeout(1500);
-    const pay = await press(["دفع","تحصيل","إتمام","حفظ الفاتورة"]);
-    note({ step: "pay-click", pay });
-    await page.waitForTimeout(2500);
-    await page.screenshot({ path: path.join(out, "74-pay-dialog.png") });
-    const payOk = await press(["موافق","تأكيد","حفظ","دفع"]);
-    note({ step: "pay-ok", payOk });
-    await page.waitForTimeout(3500);
-    note({ step: "sales", sales: await page.evaluate(() => DB.sales.length), state: await page.evaluate(() => { try { return openShiftAny() ? "open" : "closed"; } catch(e) { return "err"; } }) });
-    await page.screenshot({ path: path.join(out, "75-after-pay.png") });
-  } catch (e) { note({ step: "sale-err", err: String(e).slice(0, 200) }); }
-  fs.writeFileSync(path.join(out, "steps.json"), JSON.stringify(steps, null, 1));
+                    note({ step: "cart", sale });
+          await page.waitForTimeout(2200);
+          await page.screenshot({ path: path.join(out, "73-cart.png") });
+          const okBtn = await press(["موافق","OK"]);
+          note({ step: "cart-confirm", okBtn });
+          await page.waitForTimeout(2000);
+          const cash = await press(["نقدي"]);
+          note({ step: "pay-method", cash });
+          await page.waitForTimeout(1500);
+          const pay = await press(["دفع","تحصيل","إتمام","حفظ الفاتورة"]);
+          note({ step: "pay-click", pay });
+          await page.waitForTimeout(2500);
+          await page.screenshot({ path: path.join(out, "74-pay-dialog.png") });
+          const payOk = await press(["موافق","تأكيد","حفظ","دفع"]);
+          note({ step: "pay-ok", payOk });
+          await page.waitForTimeout(3500);
+          note({ step: "sales", sales: await page.evaluate(() => DB.sales.length), state: await page.evaluate(() => { try { return openShiftAny() ? "open" : "closed"; } catch(e) { return "err"; } }) });
+          await page.screenshot({ path: path.join(out, "75-after-pay.png") });
+          } catch (e) { note({ step: "sale-err", err: String(e).slice(0, 200) }); }  fs.writeFileSync(path.join(out, "steps.json"), JSON.stringify(steps, null, 1));
             // ---- measure the 10 finance screens by clicking their titles in their sections
             const TARGETS = [
               ["pnl_detail", "الأرباح والخسائر", "الإدارة المالية"],
