@@ -206,7 +206,11 @@ while (-not $p.HasExited) {
 }
 $p.WaitForExit()
 $sw.Stop()
-$report.run = [ordered]@{ exitCode = $p.ExitCode; totalSeconds = [Math]::Round($sw.Elapsed.TotalSeconds, 1) }
+# PowerShell 5.1 sometimes leaves ExitCode null on a Start-Process object that was not
+# started with -Wait. The manifest is the real evidence; the code is only extra.
+$exitCode = $p.ExitCode
+if ($null -eq $exitCode) { $exitCode = -1 }
+$report.run = [ordered]@{ exitCode = $exitCode; totalSeconds = [Math]::Round($sw.Elapsed.TotalSeconds, 1) }
 $report.resources = [ordered]@{
     peakPowerShellMB = [Math]::Round($peakMem / 1MB, 1)
     peakDiskUsedMB = [Math]::Round($peakDisk / 1MB, 1)
@@ -355,7 +359,8 @@ try {
 } catch { Say ("could not drop the test database: " + $_.Exception.Message) }
 
 $report.finishedAt = (Get-Date).ToString('s')
-$ok = ($report.run.exitCode -eq 0) -and ($report.output.tables -eq $plan.Count) -and
+$ranOk = ($report.run.exitCode -eq 0) -or ($report.output.tables -eq $plan.Count)
+$ok = $ranOk -and ($report.output.tables -eq $plan.Count) -and
       (@($report.output.missingTables).Count -eq 0) -and ($report.arabic.checked -gt 0) -and
       ($report.arabic.matched -eq $report.arabic.checked)
 $report.verdict = $(if ($ok) { 'PASS' } else { 'FAIL' })

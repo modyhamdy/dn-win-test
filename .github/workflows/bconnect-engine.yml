@@ -90,6 +90,18 @@ jobs:
             } else { "ok   " + $f.Name }
           }
 
+      - name: Bisect the UI proof parse failure
+        shell: powershell
+        run: |
+          $all = Get-Content -Path "$PWD\medkit\MedKit.UiProof.ps1"
+          foreach ($n in @(100,200,300,400,420,430,440,443,444,445,446,450,460,483)) {
+            $part = ($all[0..([Math]::Min($n,$all.Count)-1)] -join "`n")
+            $errs = $null
+            [void][System.Management.Automation.Language.Parser]::ParseInput($part, [ref]$null, [ref]$errs)
+            $first = if ($errs -and $errs.Count -gt 0) { $errs[0].Message } else { '' }
+            "prefix {0}: {1} error(s) {2}" -f $n, $(if ($errs) { $errs.Count } else { 0 }), $first
+          }
+
       - name: Render the B-Connect screen
         shell: powershell
         continue-on-error: true
