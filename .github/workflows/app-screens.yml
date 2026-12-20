@@ -173,11 +173,20 @@ jobs:
               }, L);
               if (!hit) { log.push({ nav: L, notfound: true }); console.log("nav not found:", L); continue; }
               await page.waitForTimeout(3200);
-              const h = await heading();
+              const h = await page.evaluate(() => {
+                const t = (document.body.innerText||"").replace(/\s+/g," ");
+                const m = t.match(/Digital Nerve Smart Pharmacy Management (.*)$/);
+                return (m ? m[1] : t).slice(0, 700);
+              });
+              const badges = await page.evaluate(() => {
+                const t = (document.body.innerText||"");
+                const c = (w) => (t.match(new RegExp(w, "g"))||[]).length;
+                return { ready: c("جاهز"), partial: c("جزئي"), soon: c("قريب"), missing: c("غير متاح") };
+              });
               const nm = L.replace(/[^\p{L}\p{N}]+/gu,"_").slice(0,24) || "screen";
               await shot("nav-" + nm);
-              log.push({ nav: L, heading: h });
-              console.log("nav ok:", L, "| heading:", h.slice(0,90));
+              log.push({ nav: L, heading: h, badges });
+              console.log("nav ok:", L, "| badges:", JSON.stringify(badges), "| head:", h.slice(0,80));
               walked++;
             }
             console.log("WALKED:", walked, "of", labels.length);
