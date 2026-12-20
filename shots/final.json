@@ -1,11 +1,11 @@
 {
- "stage": "main",
+ "stage": "login",
  "fin": {
   "url": "file:///D:/a/_temp/dn-app/resources/app.asar/app/index.html",
   "title": "Digital Nerve",
-  "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management تسجيل الدخول المستخدم كلمة المرور دخول نسيت كلمة المرور؟ © 2026 ديجيتال نيرف لإدارة الصيدليات والتسويق (Digital Nerve). جميع الحقوق محفوظة. · الشروط",
-  "inputs": 2,
-  "buttons": 3,
+  "text": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management تسجيل الدخول المستخدم كلمة المرور دخول نسيت كلمة المرور؟ © 2026 ديجيتال نيرف لإدارة الصيدليات والتسويق (Digital Nerve). جميع الحقوق محفوظة. · الشروط مفتاح الاسترداد / Recovery key احتفظ بهذا المفتاح في مكان آمن (اكتبه على ورقة). هو الطريقة الوحيدة لاستعادة حساب المالك إذا نسيت كلمة المرور، ولن يُعرض مرة أخرى. Keep this key safe. It is the only way to recover the owner account if the password is forgotten. It will not be shown again. M83B-AQDT-QX36-QBAV-8T3E-NZYF نسخ / Copy طباعة / Print سجّلت المفتاح في مكان آمن / I saved the key متابعة / Continue",
+  "inputs": 3,
+  "buttons": 6,
   "links": 2
  },
  "log": [
@@ -16,13 +16,13 @@
   },
   {
    "iter": 1,
-   "inputs": 1,
-   "head": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management اتفاقية الترخيص / License Agreement اتفاقية ترخيص المست"
+   "inputs": 4,
+   "head": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management إعداد أول مرة - إنشاء حساب المالك اسم الصيدلية اسمك اسم"
   },
   {
    "iter": 2,
-   "inputs": 4,
-   "head": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management إعداد أول مرة - إنشاء حساب المالك اسم الصيدلية اسمك اسم"
+   "inputs": 3,
+   "head": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management تسجيل الدخول المستخدم كلمة المرور دخول نسيت كلمة المرور"
   },
   {
    "iter": 3,
@@ -31,7 +31,22 @@
   },
   {
    "iter": 4,
-   "inputs": 2,
+   "inputs": 3,
+   "head": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management تسجيل الدخول المستخدم كلمة المرور دخول نسيت كلمة المرور"
+  },
+  {
+   "iter": 5,
+   "inputs": 3,
+   "head": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management تسجيل الدخول المستخدم كلمة المرور دخول نسيت كلمة المرور"
+  },
+  {
+   "iter": 6,
+   "inputs": 3,
+   "head": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management تسجيل الدخول المستخدم كلمة المرور دخول نسيت كلمة المرور"
+  },
+  {
+   "iter": 7,
+   "inputs": 3,
    "head": "نسخة تجريبية: متبقي 30 يوم ✕ – Digital Nerve Digital Nerve Smart Pharmacy Management تسجيل الدخول المستخدم كلمة المرور دخول نسيت كلمة المرور"
   }
  ]
