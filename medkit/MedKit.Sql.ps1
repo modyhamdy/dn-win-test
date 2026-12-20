@@ -189,15 +189,20 @@ function Connect-SqlAuto {
                 continue
             }
             if ($last.Message -match '(?i)pre-login|common algorithm|SSL Provider|TLS|encryption') {
-                throw "SQL Server on $DataSource refused the connection because of an encryption mismatch. This happens when a SQL Server 2000 instance is contacted from a modern Windows that no longer allows its old TLS version. Two ways out: restore the backup on the newer SQL Server instance on the same machine, or re-enable TLS 1.0 for the client. Original message: $($last.Message)"
+                throw (New-MedKitStop -Code $last.Number `
+                    -Ar "SQL Server على $DataSource رفض الاتصال بسبب اختلاف التشفير — بيحصل لما إنستانس قديم (2000 مثلاً) يتكلم مع ويندوز حديث مش بيسمح بـTLS القديم. الحل: افتح النسخة على إنستانس أحدث على نفس الجهاز. نص الخطأ: $($last.Message)" `
+                    -En "SQL Server on $DataSource refused the connection because of a TLS/encryption mismatch. Original message: $($last.Message)" -Detail $last.Message)
             }
             throw
         }
     }
-    $msg = "Could not log in to SQL Server on $DataSource. Tried Windows authentication"
-    if ($User) { $msg += " and SQL login '$User'" }
-    $msg += ". Last error: $($last.Message)"
-    throw $msg
+    $en = "Could not log in to SQL Server on $DataSource. Tried Windows authentication"
+    if ($User) { $en += " and SQL login '$User'" }
+    $en += ". Last error: $($last.Message)"
+    $tried = 'دخول ويندوز'
+    if ($User) { $tried = 'دخول ويندوز ودخول SQL بالحساب ' + $User }
+    $ar = 'مقدرناش ندخل على SQL Server على ' + $DataSource + '. جربنا ' + $tried + '. آخر خطأ: ' + $last.Message + ' (كود ' + $last.Number + ')'
+    throw (New-MedKitStop -Code $last.Number -Ar $ar -En $en -Detail $last.Message)
 }
 
 function Copy-FileForSqlService {
@@ -238,13 +243,12 @@ function Restore-BackupToDatabase {
                 $copyTried = $true
                 continue
             }
-            if ($e.Number -eq 3241 -or $e.Number -eq 3242 -or $e.Number -eq 3203) {
-                throw "The file is not a valid SQL Server backup (error $($e.Number): $($e.Message))."
-            }
-            throw
+            throw (Get-BackupErrorMessage -Number $e.Number -Message $e.Message -Path $BackupPath)
         }
     }
-    if (-not $fileList -or $fileList.Rows.Count -eq 0) { throw 'RESTORE FILELISTONLY returned no files; the backup may be damaged.' }
+    if (-not $fileList -or $fileList.Rows.Count -eq 0) {
+        throw (New-MedKitStop -Ar "النسخة '$([System.IO.Path]::GetFileName($BackupPath))' مفتوحة بس مفيهاش أي ملفات جوّاها — يبقى هي تالفة أو مش نسخة قاعدة بيانات. جرّب نسخة تانية من فولدر Backup." -En 'RESTORE FILELISTONLY returned no files; the backup is damaged or holds no database.')
+    }
 
     $dataDir = $null
     try { $dataDir = [string](Get-SqlScalar -Provider $Provider -Query "SELECT CAST(SERVERPROPERTY('InstanceDefaultDataPath') AS nvarchar(400))") } catch { }
@@ -288,10 +292,7 @@ function Restore-BackupToDatabase {
             [void](Invoke-SqlNonQuery -Provider $Provider -Query $sql2 -Timeout 0)
             return $newName
         }
-        if ($e.Number -eq 3169) {
-            throw "This backup comes from a newer SQL Server than the one installed here (error 3169). Install the matching version or restore on the machine that produced it."
-        }
-        throw
+        throw (Get-BackupErrorMessage -Number $e.Number -Message $e.Message -Path $BackupPath)
     }
     return $DatabaseName
 }

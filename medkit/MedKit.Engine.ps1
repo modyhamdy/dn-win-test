@@ -256,6 +256,10 @@ function Get-EngineRank {
         'sysadmin' { 0 } 'control' { 1 } 'dbcreator' { 2 } 'none' { 3 }
         'no-login' { 4 } default { 5 }
     }
+    # Mody's rule (Dec 20): use the SQL Server that is already on the machine.
+    # A service instance is that engine; LocalDB is the fallback when there is none.
+    $kindRank = 0
+    if ($Candidate.Engine.Kind -eq 'localdb') { $kindRank = 1 }
     $runRank = 0
     if (-not $Candidate.Engine.Running) { $runRank = 1 }
     $verRank = 0
@@ -266,7 +270,7 @@ function Get-EngineRank {
             if ($parts.Count -ge 2) { $verRank = -(1000 * [int]$parts[0] + [int]$parts[1]) }
         }
     } catch { }
-    return ($accessRank * 1000000) + ($runRank * 100000) + $verRank
+    return ($accessRank * 10000000) + ($kindRank * 1000000) + ($runRank * 100000) + $verRank
 }
 
 function Select-MedKitEngine {

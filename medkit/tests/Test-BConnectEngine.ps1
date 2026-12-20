@@ -420,9 +420,11 @@ try {
 $encPath = Join-Path $work 'encrypted.Gen'
 try {
     $q = @"
+IF NOT EXISTS (SELECT 1 FROM sys.symmetric_keys WHERE name = '##MS_DatabaseMasterKey##')
+    CREATE MASTER KEY ENCRYPTION BY PASSWORD = 'MedKit!Test#2026';
 IF NOT EXISTS (SELECT 1 FROM sys.certificates WHERE name = 'MedKitTestCert')
     CREATE CERTIFICATE MedKitTestCert WITH SUBJECT = 'MedKit test';
-BACKUP DATABASE [$dbName] TO DISK = N'$encPath' WITH INIT, ENCRYPTION, ALGORITHM = AES_256, SERVER CERTIFICATE = MedKitTestCert;
+BACKUP DATABASE [$dbName] TO DISK = N'$encPath' WITH INIT, ENCRYPTION (ALGORITHM = AES_256, SERVER CERTIFICATE = MedKitTestCert);
 "@
     [void](Invoke-SqlNonQuery -Provider $master -Query $q -Timeout 900)
     [void](Invoke-SqlNonQuery -Provider $master -Query "DROP CERTIFICATE MedKitTestCert" -Timeout 120)
@@ -430,6 +432,11 @@ BACKUP DATABASE [$dbName] TO DISK = N'$encPath' WITH INIT, ENCRYPTION, ALGORITHM
 } catch {
     Add-Step -Name 'negative: encrypted backup' -Status 'skip' -Detail $_.Exception.Message
 }
+
+# the failed runs above must not leave a temporary database behind either
+$left2 = Invoke-SqlReader -Provider $master -Query "SELECT name FROM sys.databases WHERE name LIKE 'MedKit[_]%'"
+$leftNames = @($left2.Rows | ForEach-Object { [string]$_[0] })
+Add-Step -Name 'no temporary database left after the failed runs' -Status $(if ($leftNames.Count -eq 0) { 'pass' } else { 'fail' }) -Detail $(if ($leftNames.Count) { $leftNames -join ', ' } else { 'none' })
 
 # --------------------------------------------------- 9 no-engine message -----
 Write-Host ''

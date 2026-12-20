@@ -11,6 +11,91 @@ function Get-FileSha256 {
     return ([System.BitConverter]::ToString($hash) -replace '-', '').ToLowerInvariant()
 }
 
+# ---- stopping with a reason the user can act on ---------------------------
+# Every stop that a person will read carries two sentences: Arabic for the
+# window, English for a console that cannot render Arabic. The SQL error
+# number travels with it so a technician can search for it.
+function New-MedKitStop {
+    param([string]$Ar, [string]$En = '', [int]$Code = 0, [string]$Detail = '')
+    if (-not $En) { $En = $Ar }
+    $ex = New-Object System.Exception $Ar
+    $ex.Data['Ar'] = $Ar
+    $ex.Data['En'] = $En
+    $ex.Data['Code'] = $Code
+    if ($Detail) { $ex.Data['Detail'] = $Detail }
+    return $ex
+}
+
+function Get-StopText {
+    <# Pulls the Arabic and English sentences out of whatever was thrown. #>
+    param($ErrorRecord, [switch]$English)
+    $ex = $null
+    if ($ErrorRecord -is [System.Management.Automation.ErrorRecord]) { $ex = $ErrorRecord.Exception }
+    elseif ($ErrorRecord -is [System.Exception]) { $ex = $ErrorRecord }
+    $ar = ''; $en = ''; $code = 0
+    if ($ex) {
+        try { if ($ex.Data.Contains('Ar')) { $ar = [string]$ex.Data['Ar'] } } catch { }
+        try { if ($ex.Data.Contains('En')) { $en = [string]$ex.Data['En'] } } catch { }
+        try { if ($ex.Data.Contains('Code')) { $code = [int]$ex.Data['Code'] } } catch { }
+        if (-not $ar) { $ar = [string]$ex.Message }
+        if (-not $en) { $en = [string]$ex.Message }
+    }
+    if ($English) { return $en }
+    return $ar
+}
+
+function Get-BackupErrorMessage {
+    <#
+      Turns a SQL Server restore failure into the sentence the pharmacy owner
+      reads. The rule: name what is wrong with THIS file and what to do next;
+      never print a bare error number without a sentence around it.
+    #>
+    param([int]$Number = 0, [string]$Message = '', [string]$Path = '')
+    $m = [string]$Message
+    $name = if ($Path) { [System.IO.Path]::GetFileName($Path) } else { 'الملف' }
+
+    $isCorrupt = ($Number -in @(3241, 3242, 3243, 3203, 3234, 3231)) -or ($m -match '(?i)incorrectly formed|can not be read|invalid format|media family')
+    $isNewer = ($Number -eq 3169) -or ($m -match '(?i)newer version|version \d+.*incompatible')
+    $isEncrypted = ($Number -in @(33111, 33112, 33101, 33102)) -or ($m -match '(?i)server certificate|encryption|master key')
+    $isAccess = ($Number -in @(3201, 5120, 5123)) -or ($m -match '(?i)Access is denied|Operating system error 5')
+    $isSpace = ($Number -eq 3257) -or ($m -match '(?i)insufficient.*space|There is insufficient disk space')
+    $isPermission = ($Number -in @(262, 15247, 3101)) -or ($m -match '(?i)CREATE DATABASE permission denied|exclusive access')
+
+    if ($isCorrupt) {
+        return (New-MedKitStop -Code $Number `
+            -Ar ("الملف '$name' مش نسخة SQL Server سليمة — إما إنه اتقطع أثناء النسخ (حجمه ناقص) أو إنه مش ملف باك أب أصلاً. اتأكد من ملف النسخة الأصلي في فولدر Backup بتاع بي-كونكت، وجرب تاخد نسخة جديدة من البرنامج. (كود SQL: $Number)") `
+            -En "The file '$name' is not a readable SQL Server backup (error $Number). It is truncated or not a backup at all." -Detail $m)
+    }
+    if ($isNewer) {
+        return (New-MedKitStop -Code $Number `
+            -Ar ("النسخة '$name' متاخدة من إصدار SQL Server أحدث من اللي على الجهاز ده. حل من اتنين: افتحها على الجهاز اللي فيه نفس الإصدار أو أحدث، أو رقّي SQL Server على الجهاز ده. (كود SQL: $Number)") `
+            -En "The backup '$name' comes from a newer SQL Server than the one installed here (error $Number)." -Detail $m)
+    }
+    if ($isEncrypted) {
+        return (New-MedKitStop -Code $Number `
+            -Ar ("النسخة '$name' مشفّرة، والمفتاح أو الشهادة اللي بتفكها مش موجودة على الجهاز ده. اطلب من اللي عمل النسخة المفتاح، أو خُد نسخة غير مشفّرة. (كود SQL: $Number)") `
+            -En "The backup '$name' is encrypted and its certificate/key is not on this machine (error $Number)." -Detail $m)
+    }
+    if ($isAccess) {
+        return (New-MedKitStop -Code $Number `
+            -Ar ("SQL Server مش قادر يقرا الملف '$name' — صلاحيات القراءة على الفولدر مش مسمحاله. انقل النسخة لفولدر زي C:\ProgramData\DigitalNerveMedKit\staging وشغّل تاني، أو ادي حساب الخدمة صلاحية على الفولدر. (كود SQL: $Number)") `
+            -En "SQL Server cannot read '$name' (error $Number): the service account has no read access to that folder." -Detail $m)
+    }
+    if ($isSpace) {
+        return (New-MedKitStop -Code $Number `
+            -Ar ("مساحة القرص مش كفاية لفك النسخة '$name'. النسخة نفسها محتاجة حوالي ضعف حجمها فاضي. فضّي مساحة وجرب تاني. (كود SQL: $Number)") `
+            -En "Not enough disk space to restore '$name' (error $Number)." -Detail $m)
+    }
+    if ($isPermission) {
+        return (New-MedKitStop -Code $Number `
+            -Ar ("مش معانا صلاحية كافية على SQL Server عشان نعمل قاعدة مؤقتة. شغّل الميديكال كيت كمسؤول، أو ادي حسابك صلاحية sysadmin على الإنستانس. (كود SQL: $Number)") `
+            -En "Not enough SQL Server permission to create the temporary database (error $Number)." -Detail $m)
+    }
+    return (New-MedKitStop -Code $Number `
+        -Ar ("SQL Server رفض يفتح النسخة '$name'. السبب اللي رجع منه: $m (كود SQL: $Number)") `
+        -En "SQL Server refused to restore '$name' (error $Number): $m" -Detail $m)
+}
+
 # ---- backup file sniffing -------------------------------------------------
 # B-Connect writes a renamed SQL Server backup every 2 hours (.Gen).
 # SQL Server backups are MTF containers: they start with the ASCII magic TAPE.

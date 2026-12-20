@@ -265,6 +265,7 @@ function Invoke-MedKit {
         Write-Log "Engine pre-flight: $($engineSelection.MessageEn)"
     }
 
+    $provider = $null
     $work = Join-Path ([System.IO.Path]::GetTempPath()) ("medkit-" + [Guid]::NewGuid().ToString('N').Substring(0, 8))
     New-Item -ItemType Directory -Path $work -Force | Out-Null
 
@@ -298,6 +299,13 @@ function Invoke-MedKit {
             $ctx.InputNote = $sniff.Reason
             if ($sniff.IsZip) { $ctx.InputPath = Expand-InputIfZip -Path $ctx.InputPath -WorkDir $work -Fixes $ctx.Fixes }
             if (-not $sniff.IsSqlBackup -and -not $sniff.IsZip -and -not $Simulate) {
+                if ($sniff.TapeOffset -lt 0 -and -not $Force) {
+                    $fname = [System.IO.Path]::GetFileName($ctx.InputPath)
+                    throw (New-MedKitStop `
+                        -Ar ("الملف '$fname' مش نسخة SQL Server — أول بايتاته مش بصمة نسخة SQL (TAPE)، ومفيش أي باك أب جوّاه. الملف ما اتفتحش ولا اتعدل. لو الملف مضغوط، اختار ملف الـzip نفسه وهنفكه لوحدنا. ولو انت متأكد إنه نسخة صحيحة، شغّل بـ-Force وهنحاول على مسؤوليتك.") `
+                        -En "The file does not look like a SQL Server backup (no MTF/TAPE header). Use -Force to try anyway." `
+                        -Detail $sniff.Reason)
+                }
                 [void]$ctx.Warnings.Add("The file does not look like a SQL Server backup ($($sniff.Reason)). Trying anyway.")
             }
             if ($Simulate) { $ctx.InputKind = 'fixture'; $ctx.InputNote = 'simulation fixture (no SQL Server used)' }
@@ -342,7 +350,7 @@ function Invoke-MedKit {
                 $dbName = 'MedKit_' + (Get-Date -Format 'yyyyMMdd_HHmmss')
                 $staging = Join-Path $env:ProgramData 'DigitalNerveMedKit\staging'
                 $ctx.DatabaseName = Restore-BackupToDatabase -Provider $provider -BackupPath $ctx.InputPath -DatabaseName $dbName -StagingDir $staging -Fixes $ctx.Fixes -Warnings $ctx.Warnings
-                $provider = New-SqlProvider -DataSource $chosen.DataSource -Database $ctx.DatabaseName -User $SqlUser -Password $SqlPassword -WindowsAuth:$provider.WindowsAuth
+                $provider = New-SqlProvider -DataSource $chosen.Engine.DataSource -Database $ctx.DatabaseName -User $SqlUser -Password $SqlPassword -WindowsAuth:$provider.WindowsAuth
             }
 
             # ---- 3b. import gate -------------------------------------------
@@ -450,8 +458,17 @@ function Invoke-MedKit {
         if ($script:IsWin -and -not $NoGui) { try { Start-Process explorer.exe $OutDir } catch { } }
         return $ctx
     } catch {
-        Write-Log "STOPPED: $($_.Exception.Message)" 'ERROR'
-        $ctx.Warnings = @($ctx.Warnings) + @("Stopped: $($_.Exception.Message)")
+        $stopAr = Get-StopText -ErrorRecord $_
+        $stopEn = Get-StopText -ErrorRecord $_ -English
+        Write-Log ("STOPPED: " + $stopAr) 'ERROR'
+        Write-Log ("STOPPED (en): " + $stopEn) 'ERROR'
+        if ($provider -and $ctx.DatabaseName -and -not $KeepDatabase) {
+            try {
+                Drop-TempDatabase -Provider $provider -DatabaseName $ctx.DatabaseName
+                Write-Log "Cleaned up the temporary database $($ctx.DatabaseName) after the stop"
+            } catch { }
+        }
+        $ctx.Warnings = @($ctx.Warnings) + @("Stopped: $stopEn")
         try {
             Write-Manifest -Context $ctx -Path (Join-Path $OutDir 'manifest.json')
             Write-ReportHtml -Context $ctx -Path (Join-Path $OutDir 'report.html')
@@ -510,8 +527,15 @@ try {
     exit 0
 } catch {
     Write-Host ''
-    Write-Host 'الميديكال كيت وقف قبل ما يخلص.' -ForegroundColor Red
-    Write-Host "السبب: $($_.Exception.Message)" -ForegroundColor Red
+    $stopAr = Get-StopText -ErrorRecord $_
+    $stopEn = Get-StopText -ErrorRecord $_ -English
+    if ($script:ConsoleLatinOnly) {
+        Write-Host 'Med Kit stopped before finishing.' -ForegroundColor Red
+        Write-Host ("Reason: " + $stopEn) -ForegroundColor Red
+    } else {
+        Write-Host 'الميديكال كيت وقف قبل ما يخلص.' -ForegroundColor Red
+        Write-Host ("السبب: " + $stopAr) -ForegroundColor Red
+    }
     Write-Host 'التفاصيل الكاملة في medkit.log جنب الناتج، والتقرير اتكتب برضه.'
     if ($OutDir) { Write-Host "المجلد: $OutDir" }
     exit 2

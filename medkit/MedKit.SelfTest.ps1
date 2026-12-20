@@ -326,7 +326,7 @@ function Invoke-SelfTest {
         $mk = {
             param($access, $running, $version)
             [pscustomobject]@{
-                Engine = [pscustomobject]@{ DataSource = 'x'; Running = $running }
+                Engine = [pscustomobject]@{ DataSource = 'x'; Running = $running; Kind = 'service' }
                 Access = $access; Version = $version
             }
         }
@@ -337,6 +337,12 @@ function Invoke-SelfTest {
         Assert-True ((Get-EngineRank -Candidate $rSysadmin) -lt (Get-EngineRank -Candidate $rStopped)) 'engine: with equal access, a running engine outranks a stopped one'
         Assert-True ((Get-EngineRank -Candidate $rStopped) -lt (Get-EngineRank -Candidate $rControlNew)) 'engine: sysadmin on a stopped engine still outranks CONTROL SERVER on a running one'
         Assert-True ((Get-EngineRank -Candidate (& $mk 'none' $true '16.0')) -gt (Get-EngineRank -Candidate $rControlNew)) 'engine: no permission ranks last'
+        $svcOld = & $mk 'sysadmin' $true '10.50.4000.0'
+        $ldbNew = [pscustomobject]@{
+            Engine = [pscustomobject]@{ DataSource = '(localdb)\MSSQLLocalDB'; Running = $true; Kind = 'localdb' }
+            Access = 'sysadmin'; Version = '17.0.4025.3'
+        }
+        Assert-True ((Get-EngineRank -Candidate $svcOld) -lt (Get-EngineRank -Candidate $ldbNew)) 'engine: the machine service instance wins over LocalDB even when LocalDB is newer'
 
         Assert-Equal 'sysadmin' (Get-AccessExplainAr -Candidate ([pscustomobject]@{ Access = 'sysadmin'; Number = 0 })) 'engine: sysadmin explained'
         Assert-True ((Get-AccessExplainAr -Candidate ([pscustomobject]@{ Access = 'no-login'; Number = 18456 })) -match '18456') 'engine: a refused login carries its error number'
@@ -349,6 +355,26 @@ function Invoke-SelfTest {
         Assert-True ($ldb.Note.Length -gt 0) 'engine: LocalDB absence carries a note'
         $full = Get-SqlEngineInventory -AppRoot $tmp
         Assert-Equal 0 @($full.Engines).Count 'engine: inventory is empty off Windows'
+
+        # the sentences a user reads when a restore fails
+        $eCorrupt = Get-BackupErrorMessage -Number 3241 -Message 'The media family on device is incorrectly formed' -Path 'x.Gen'
+        Assert-True ($eCorrupt.Data['Ar'] -match 'مش نسخة SQL Server') 'errors: a corrupt file says it is not a SQL Server backup'
+        Assert-True ($eCorrupt.Data['Ar'] -match '3241') 'errors: the SQL number travels with the Arabic sentence'
+        Assert-True ($eCorrupt.Data['En'] -notmatch '[\u0600-\u06FF]') 'errors: the English twin is English'
+        $eNewer = Get-BackupErrorMessage -Number 3169 -Message 'The database was backed up on a server running version 16.00.1000' -Path 'y.Gen'
+        Assert-True ($eNewer.Data['Ar'] -match 'أحدث') 'errors: a newer-version backup says so'
+        $eEnc = Get-BackupErrorMessage -Number 33111 -Message 'Cannot find server certificate with thumbprint' -Path 'z.Gen'
+        Assert-True ($eEnc.Data['Ar'] -match 'مشفّرة') 'errors: an encrypted backup says it is encrypted'
+        $eAcc = Get-BackupErrorMessage -Number 3201 -Message 'Cannot open backup device. Operating system error 5' -Path 'w.Gen'
+        Assert-True ($eAcc.Data['Ar'] -match 'صلاحيات') 'errors: an unreadable file names the permission'
+        $eSpace = Get-BackupErrorMessage -Number 3257 -Message 'There is insufficient disk space' -Path 'v.Gen'
+        Assert-True ($eSpace.Data['Ar'] -match 'مساحة') 'errors: a full disk says so'
+        $eOther = Get-BackupErrorMessage -Number 999 -Message 'something else entirely' -Path 'u.Gen'
+        Assert-True ($eOther.Data['Ar'] -match '999') 'errors: an unmapped error still carries its number'
+        Assert-True ((Get-StopText -ErrorRecord $eOther) -match '[\u0600-\u06FF]') 'errors: Get-StopText returns the Arabic sentence'
+        Assert-True ((Get-StopText -ErrorRecord $eOther -English) -notmatch '[\u0600-\u06FF]') 'errors: Get-StopText -English returns the English one'
+        $stop = New-MedKitStop -Ar 'توقف' -En 'stopped' -Code 42
+        Assert-Equal 42 $stop.Data['Code'] 'errors: the stop carries its code'
 
         # the pre-flight block prints English for a code-page-437 console
         $fakeSel = [pscustomobject]@{
