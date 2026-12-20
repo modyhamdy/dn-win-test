@@ -151,6 +151,31 @@ jobs:
               break;
             }
             await shot("final");
+            const labels = ["الرئيسية","لوحة التحكم","المبيعات","المخزون","المشتريات والموردون","الإدارة المالية","الموظفين","العملاء","التوصيل والطلبات","الذكاء الاصطناعي","مميزات إضافية","النظام","مساعدة"];
+            let walked = 0;
+            for (const L of labels) {
+              const pt = await page.evaluate((lab) => {
+                const els = Array.from(document.querySelectorAll('a,button,div,span,li'));
+                const cand = els.filter(e => e.textContent.trim() === lab && e.offsetParent !== null);
+                if (!cand.length) return null;
+                const r = cand[cand.length-1].getBoundingClientRect();
+                if (!r.width) return null;
+                return { x: r.x + r.width/2, y: r.y + r.height/2 };
+              }, L);
+              if (!pt) { log.push({ nav: L, notfound: true }); console.log("nav not found:", L); continue; }
+              const before = await page.evaluate(() => (document.body.innerText||"").replace(/\s+/g," ").slice(0,220));
+              try {
+                await page.mouse.click(pt.x, pt.y);
+                await page.waitForTimeout(3000);
+                const nm = L.replace(/[^\p{L}\p{N}]+/gu,"_").slice(0,24) || "screen";
+                await shot("nav-" + nm);
+                const after = await page.evaluate(() => (document.body.innerText||"").replace(/\s+/g," ").slice(0,220));
+                log.push({ nav: L, changed: before !== after, head: after.slice(0,140) });
+                console.log("nav ok:", L, "changed:", before !== after);
+                walked++;
+              } catch (e) { log.push({ nav: L, err: e.message.split("\n")[0] }); console.log("nav err:", L, e.message.split("\n")[0]); }
+            }
+            console.log("WALKED:", walked, "of", labels.length);
             const fin = await page.evaluate(() => ({ url: location.href, title: document.title, text: (document.body.innerText||"").replace(/\s+/g," ").slice(0,1500), inputs: document.querySelectorAll("input").length, buttons: document.querySelectorAll("button").length, links: document.querySelectorAll("a").length }));
             fs.writeFileSync(path.join(out, "final.json"), JSON.stringify({ stage, fin, log }, null, 1));
             console.log("STAGE:", stage, "| inputs", fin.inputs, "| buttons", fin.buttons, "| links", fin.links);
@@ -163,6 +188,7 @@ jobs:
 
       - name: Publish screenshots
         if: always()
+        continue-on-error: true
         shell: pwsh
         run: |
           git config user.name "github-actions[bot]"
@@ -170,7 +196,11 @@ jobs:
           git add shots
           git commit -m "shots: ${{ inputs.version }} walk run $env:GITHUB_RUN_ID [skip ci]"
           git pull --rebase --autostash origin main
-          git push origin HEAD:main
+          for ($i=1; $i -le 3; $i++) {
+            git push origin HEAD:main
+            if ($LASTEXITCODE -eq 0) { "INFO | push ok try $i"; break }
+            "WARN | push failed try $i"; Start-Sleep -Seconds 5; git pull --rebase --autostash origin main
+          }
 
       - name: Upload artifact
         if: always()
