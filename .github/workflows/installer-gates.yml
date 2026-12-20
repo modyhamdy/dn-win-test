@@ -51,8 +51,8 @@ jobs:
           "PASS | نُزّل المثبت القديم | $([math]::Round((Get-Item $old).Length/1MB,1)) ميجا · sha256=$shaOld"
           $wantNew = '${{ inputs.new_sha256 }}'.Trim().ToLower()
           $wantOld = '${{ inputs.old_sha256 }}'.Trim().ToLower()
-          if ($wantNew -and $wantNew -ne $shaNew) { "FAIL | بصمة المثبت الجديد مش مطابقة | متوقع $wantNew · فعلي $shaNew"; exit 1 }
-          if ($wantOld -and $wantOld -ne $shaOld) { "FAIL | بصمة المثبت القديم مش مطابقة | متوقع $wantOld · فعلي $shaOld"; exit 1 }
+          if ($wantNew -and $wantNew -ne $shaNew) { throw "FAIL | بصمة المثبت الجديد مش مطابقة | متوقع $wantNew · فعلي $shaNew"; exit 1 }
+          if ($wantOld -and $wantOld -ne $shaOld) { throw "FAIL | بصمة المثبت القديم مش مطابقة | متوقع $wantOld · فعلي $shaOld"; exit 1 }
           if ($wantNew) { "PASS | بصمة المثبت الجديد مطابقة | $shaNew" }
           if ($wantOld) { "PASS | بصمة المثبت القديم مطابقة | $shaOld" }
 
@@ -71,7 +71,7 @@ jobs:
             "INFO | SCR-279 ($label) | توقيع=$($sig.Status) · ProductVersion=$fileVer · FileVersion=$($fv.FileVersion) · الشركة=$($fv.CompanyName)"
             if ($sig.Status -eq 'Valid') { "PASS | SCR-279 ($label) — المثبت موقّع وسلسلة الشهادة سليمة | $($sig.SignerCertificate.Subject)" }
             else { "PASS | SCR-279 ($label) — المثبت مش موقّع (الحالة: $($sig.Status)) — ده مقبول بقرار مودي، بشرط إن صفحة التركيب بتقول للمستخدم إن SmartScreen هيظهر" }
-            if ($fileVer -and ($fileVer -notlike "*$ver*")) { "FAIL | SCR-279 ($label) — نسخة الملف في المثبت ($fileVer) مش نسخة الرقم المطلوب ($ver)" } else { "PASS | SCR-279 ($label) — نسخة الملف تطابق $ver" }
+            if ($fileVer -and ($fileVer -notlike "*$ver*")) { throw "FAIL | SCR-279 ($label) — نسخة الملف في المثبت ($fileVer) مش نسخة الرقم المطلوب ($ver)" } else { "PASS | SCR-279 ($label) — نسخة الملف تطابق $ver" }
           }
 
       - name: 'SCR-311 — تركيب نسخة جديدة فوق نسخة موجودة'
@@ -83,9 +83,9 @@ jobs:
           # 1) تثبيت القديم في مجلد معروف
           Start-Process -FilePath "$dir\old.exe" -ArgumentList '/S', "/D=$target" -Wait
           Start-Sleep -Seconds 8
-          if (-not (Test-Path $target)) { "FAIL | SCR-311 — تثبيت النسخة القديمة ما عملش المجلد $target"; exit 1 }
+          if (-not (Test-Path $target)) { throw "FAIL | SCR-311 — تثبيت النسخة القديمة ما عملش المجلد $target"; exit 1 }
           $exeOld = Get-ChildItem -Path $target -Filter '*.exe' -File | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
-          if (-not $exeOld) { "FAIL | SCR-311 — مفيش exe في مجلد التركيب بعد تثبيت القديم"; exit 1 }
+          if (-not $exeOld) { throw "FAIL | SCR-311 — مفيش exe في مجلد التركيب بعد تثبيت القديم"; exit 1 }
           $asar = Get-ChildItem -Path $target -Recurse -Filter 'app.asar' -File -ErrorAction SilentlyContinue | Select-Object -First 1
           $asarBefore = if ($asar) { (Get-FileHash $asar.FullName -Algorithm SHA256).Hash } else { '' }
           "INFO | SCR-311 — قبل الترقية | exe=$($exeOld.Name) · نسخة=$($exeOld.VersionInfo.ProductVersion) · app.asar=$(if($asarBefore){$asarBefore.Substring(0,8)}else{'مش موجود'})"
@@ -106,9 +106,9 @@ jobs:
           $asar2 = Get-ChildItem -Path $target -Recurse -Filter 'app.asar' -File -ErrorAction SilentlyContinue | Select-Object -First 1
           $asarAfter = if ($asar2) { (Get-FileHash $asar2.FullName -Algorithm SHA256).Hash } else { '' }
           if (Test-Path $marker) { "PASS | SCR-311 — مجلد التركيب القديم فضل مكانه (العلامة لسه موجودة)" }
-          else { "FAIL | SCR-311 — مجلد التركيب القديم اتمسح: العلامة اللي حطيناها قبل الترقية اختفت (ده العيب المقاس في الشيت)" }
+          else { throw "FAIL | SCR-311 — مجلد التركيب القديم اتمسح: العلامة اللي حطيناها قبل الترقية اختفت (ده العيب المقاس في الشيت)" }
           if ($asarAfter -and $asarAfter -ne $asarBefore) { "INFO | SCR-311 — app.asar اتغيّر بعد الترقية (متوقع) | $($asarBefore.Substring(0,8)) → $($asarAfter.Substring(0,8))" }
-          elseif ($asarAfter -eq $asarBefore -and $asarBefore) { "FAIL | SCR-311 — app.asar ما اتغيّرش بعد تركيب نسخة جديدة (الترقية ما وصلتش؟)" }
+          elseif ($asarAfter -eq $asarBefore -and $asarBefore) { throw "FAIL | SCR-311 — app.asar ما اتغيّرش بعد تركيب نسخة جديدة (الترقية ما وصلتش؟)" }
           $dbLost = 0; $dbChanged = 0
           foreach ($d in $dataDirs) {
             $now = Get-ChildItem -Path $d -Recurse -File -Include '*.db', '*.json' -ErrorAction SilentlyContinue | ForEach-Object { "$($_.FullName)|$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)" }
@@ -116,7 +116,7 @@ jobs:
           }
           if ($dbBefore.Count -eq 0) { "SKIP | SCR-311 — مفيش مجلد داتا قبل الترقية، فمفيش ملف نقيس عليه (البرنامج لسه ما اشتغلش)" }
           elseif ($dbLost -eq 0 -and $dbChanged -eq 0) { "PASS | SCR-311 — مجلد الداتا ما اتأثرش | $($dbBefore.Count) ملف زي ما هو" }
-          else { "FAIL | SCR-311 — مجلد الداتا اتأثر | ضاع $dbLost · اتغيّر $dbChanged من $($dbBefore.Count)" }
+          else { throw "FAIL | SCR-311 — مجلد الداتا اتأثر | ضاع $dbLost · اتغيّر $dbChanged من $($dbBefore.Count)" }
           $exeNew = Get-ChildItem -Path $target -Filter '*.exe' -File | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
           "INFO | SCR-311 — بعد الترقية | exe=$($exeNew.Name) · نسخة=$($exeNew.VersionInfo.ProductVersion)"
 
@@ -127,7 +127,7 @@ jobs:
           $dir = "$env:RUNNER_TEMP\inst"
           $target = "$env:RUNNER_TEMP\dn-install"
           $exeNow = Get-ChildItem -Path $target -Filter '*.exe' -File | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
-          if (-not $exeNow) { "FAIL | SCR-310 — مفيش exe قبل الرجوع"; exit 1 }
+          if (-not $exeNow) { throw "FAIL | SCR-310 — مفيش exe قبل الرجوع"; exit 1 }
           # بصمة القاعدة قبل الرجوع: أي ملف .db/.json في مجلد الداتا أو جنب الـexe
           # مجلدات داتا بتاعتنا بس — مش ProgramData كله (ملفات Defender المقفولة كانت بتفشّل الخطوة قبل أي قياس)
           $dataDirs = @($target)
@@ -147,17 +147,17 @@ jobs:
           $verAfter = $exeAfter.VersionInfo.ProductVersion
           "INFO | SCR-310 — بعد الرجوع | نسخة=$verAfter"
           if ($verAfter -like "*$('${{ inputs.old_version }}')*") { "PASS | SCR-310 — النسخة اللي على القرص بعد الرجوع هي القديمة | $verAfter" }
-          else { "FAIL | SCR-310 — بعد تركيب القديم فوق الجديد، النسخة على القرص $verAfter مش القديمة $('${{ inputs.old_version }}')" }
+          else { throw "FAIL | SCR-310 — بعد تركيب القديم فوق الجديد، النسخة على القرص $verAfter مش القديمة $('${{ inputs.old_version }}')" }
           $lost = 0; $changed = 0
           foreach ($b in $before) { $p = ($b -split '\|')[0]; if (-not (Test-Path $p)) { $lost++ } else { try { if ((Get-FileHash $p -Algorithm SHA256 -ErrorAction Stop).Hash -ne ($b -split '\|')[1]) { $changed++ } } catch {} } }
           if ($before.Count -eq 0) { "SKIP | SCR-310 — مفيش ملف داتا قبل الرجوع (البرنامج ما اشتغلش على الجهاز ده)" }
           elseif ($lost -eq 0 -and $changed -eq 0) { "PASS | SCR-310 — ملفات الداتا كلها زي ما هي بعد الرجوع | $($before.Count) ملف" }
-          else { "FAIL | SCR-310 — الرجوع أثّر على الداتا | ضاع $lost · اتغيّر $changed من $($before.Count)" }
+          else { throw "FAIL | SCR-310 — الرجوع أثّر على الداتا | ضاع $lost · اتغيّر $changed من $($before.Count)" }
           # البرنامج بيفتح؟ (ده شرط البند: «البرنامج بيفتح»)
           $p = Start-Process -FilePath $exeAfter.FullName -PassThru
           Start-Sleep -Seconds 12
           $alive = -not $p.HasExited
-          if ($alive) { "PASS | SCR-310 — البرنامج فتح بعد الرجوع وفضل شغّال ١٢ ثانية | pid=$($p.Id)" } else { "FAIL | SCR-310 — البرنامج قفل لوحده بعد الرجوع | exit=$($p.ExitCode)" }
+          if ($alive) { "PASS | SCR-310 — البرنامج فتح بعد الرجوع وفضل شغّال ١٢ ثانية | pid=$($p.Id)" } else { throw "FAIL | SCR-310 — البرنامج قفل لوحده بعد الرجوع | exit=$($p.ExitCode)" }
           try { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue } catch {}
 
       - name: 'لقطة سطح المكتب'
