@@ -23,6 +23,7 @@ Var dnKeepDir
 Var dnKeepOk
 Var dnKeepNeed
 Var dnKeepWhy
+Var dnKeepHint
 Var dnKeepFreeMB
 Var dnKeepSizeKB
 !endif
@@ -62,6 +63,7 @@ Var dnKeepSizeKB
   StrCpy $dnKeepOk "0"
   StrCpy $dnKeepNeed "0"
   StrCpy $dnKeepWhy ""
+  StrCpy $dnKeepHint ""
   ReadEnvStr $dnKeepDir "ProgramData"
   StrCmp $dnKeepDir "" 0 +2
     StrCpy $dnKeepDir "C:\ProgramData"
@@ -79,6 +81,7 @@ Var dnKeepSizeKB
     IntCmp $dnKeepFreeMB $R4 dnkeep_space_ok dnkeep_space_low dnkeep_space_ok
     dnkeep_space_low:
       StrCpy $dnKeepWhy "المساحة على القرص مش كافية (المطلوب حوالي $R4 ميجا، المتاح $dnKeepFreeMB ميجا)"
+      StrCpy $dnKeepHint "فرّغ مساحة على قرص C وبعدها أعد المحاولة."
       Goto dnkeep_saved
     dnkeep_space_ok:
     CreateDirectory "$dnKeepDir"
@@ -96,12 +99,13 @@ Var dnKeepSizeKB
       StrCpy $dnKeepOk "1"
       Goto dnkeep_saved
     dnkeep_copy_failed:
-      StrCpy $dnKeepWhy "تعذّر نسخ ملفات من مجلد البرنامج (صلاحية أو ملف مقفول — اقفل البرنامج وكل نوافذه وأعد المحاولة)"
+      StrCpy $dnKeepWhy "تعذّر نسخ ملفات من مجلد البرنامج (صلاحية أو ملف مقفول)"
+      StrCpy $dnKeepHint "اقفل البرنامج وكل نوافذه، أو شغّل المثبت كمسؤول، وبعدها أعد المحاولة."
   dnkeep_saved:
   ; no saved copy and a previous install exists = the upgrade would wipe the folder. Stop instead.
   StrCmp $dnKeepNeed "1" 0 dnkeep_gate_done
   StrCmp $dnKeepOk "1" dnkeep_gate_done
-    MessageBox MB_OK|MB_ICONSTOP|MB_SETFOREGROUND "لم يبدأ التحديث.$\r$\n$\r$\nقبل استبدال ملفات البرنامج كان لازم نأخذ نسخة من مجلد البرنامج، ومقدرناش. لو كملنا، التحديث هيمسح أي ملف في مجلد البرنامج مش من ملفات البرنامج نفسها.$\r$\n$\r$\nالسبب: $dnKeepWhy.$\r$\n$\r$\nأي نسخة جزئية محفوظة في:$\r$\n$dnKeepDir$\r$\n(متتمسحش)$\r$\n$\r$\nفرّغ مساحة على قرص C، أو اقفل البرنامج، أو شغّل المثبت كمسؤول، وبعدها أعد المحاولة." /SD IDOK
+    MessageBox MB_OK|MB_ICONSTOP|MB_SETFOREGROUND "لم يبدأ التحديث.$\r$\n$\r$\nقبل استبدال ملفات البرنامج كان لازم نأخذ نسخة من مجلد البرنامج، ومقدرناش. لو كملنا، التحديث هيمسح أي ملف في مجلد البرنامج مش من ملفات البرنامج نفسها.$\r$\n$\r$\nالسبب: $dnKeepWhy.$\r$\n$\r$\nأي نسخة جزئية محفوظة في:$\r$\n$dnKeepDir$\r$\n(متتمسحش)$\r$\n$\r$\n$dnKeepHint" /SD IDOK
     SetErrorLevel 1
     Quit
   dnkeep_gate_done:
