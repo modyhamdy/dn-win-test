@@ -152,28 +152,33 @@ jobs:
             }
             await shot("final");
             const labels = ["الرئيسية","لوحة التحكم","المبيعات","المخزون","المشتريات والموردون","الإدارة المالية","الموظفين","العملاء","التوصيل والطلبات","الذكاء الاصطناعي","مميزات إضافية","النظام","مساعدة"];
+            const heading = () => page.evaluate(() => {
+              const t = (document.body.innerText||"").replace(/\s+/g," ");
+              const i = t.indexOf("بحث في البرنامج");
+              return (i >= 0 ? t.slice(i + 15) : t).slice(0, 120).trim();
+            });
             let walked = 0;
             for (const L of labels) {
-              const pt = await page.evaluate((lab) => {
+              const hit = await page.evaluate((lab) => {
+                const vw = window.innerWidth;
                 const els = Array.from(document.querySelectorAll('a,button,div,span,li'));
                 const cand = els.filter(e => e.textContent.trim() === lab && e.offsetParent !== null);
-                if (!cand.length) return null;
-                const r = cand[cand.length-1].getBoundingClientRect();
-                if (!r.width) return null;
-                return { x: r.x + r.width/2, y: r.y + r.height/2 };
+                if (!cand.length) return false;
+                // prefer the sidebar (right edge in RTL), then the last in DOM
+                const side = cand.filter(e => e.getBoundingClientRect().x > vw * 0.7);
+                const el = side.length ? side[side.length-1] : cand[cand.length-1];
+                el.scrollIntoView({ block: "center" });
+                el.click();
+                return true;
               }, L);
-              if (!pt) { log.push({ nav: L, notfound: true }); console.log("nav not found:", L); continue; }
-              const before = await page.evaluate(() => (document.body.innerText||"").replace(/\s+/g," ").slice(0,220));
-              try {
-                await page.mouse.click(pt.x, pt.y);
-                await page.waitForTimeout(3000);
-                const nm = L.replace(/[^\p{L}\p{N}]+/gu,"_").slice(0,24) || "screen";
-                await shot("nav-" + nm);
-                const after = await page.evaluate(() => (document.body.innerText||"").replace(/\s+/g," ").slice(0,220));
-                log.push({ nav: L, changed: before !== after, head: after.slice(0,140) });
-                console.log("nav ok:", L, "changed:", before !== after);
-                walked++;
-              } catch (e) { log.push({ nav: L, err: e.message.split("\n")[0] }); console.log("nav err:", L, e.message.split("\n")[0]); }
+              if (!hit) { log.push({ nav: L, notfound: true }); console.log("nav not found:", L); continue; }
+              await page.waitForTimeout(3200);
+              const h = await heading();
+              const nm = L.replace(/[^\p{L}\p{N}]+/gu,"_").slice(0,24) || "screen";
+              await shot("nav-" + nm);
+              log.push({ nav: L, heading: h });
+              console.log("nav ok:", L, "| heading:", h.slice(0,90));
+              walked++;
             }
             console.log("WALKED:", walked, "of", labels.length);
             const fin = await page.evaluate(() => ({ url: location.href, title: document.title, text: (document.body.innerText||"").replace(/\s+/g," ").slice(0,1500), inputs: document.querySelectorAll("input").length, buttons: document.querySelectorAll("button").length, links: document.querySelectorAll("a").length }));
