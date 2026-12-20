@@ -1,0 +1,133 @@
+name: probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: installer url
+        required: true
+      version:
+        description: version
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  p:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Download and install
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = "$env:RUNNER_TEMP\setup.exe"
+          Invoke-WebRequest -Uri '${{ inputs.url }}' -OutFile $setup -UseBasicParsing
+          $target = "$env:RUNNER_TEMP\dn-app"
+          $p = Start-Process -FilePath $setup -ArgumentList '/S', "/D=$target" -Wait -PassThru
+          "INFO | install exit=$($p.ExitCode)"
+
+      - name: Launch with devtools port
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $target = "$env:RUNNER_TEMP\dn-app"
+          $exe = Get-ChildItem $target -Filter '*.exe' -File | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
+          Start-Process -FilePath $exe.FullName -ArgumentList '--remote-debugging-port=9222'
+          $ok = $false
+          for ($i=0; $i -lt 60; $i++) { try { Invoke-WebRequest 'http://127.0.0.1:9222/json/version' -UseBasicParsing -TimeoutSec 2 | Out-Null; $ok = $true; break } catch { Start-Sleep -Seconds 1 } }
+          if (-not $ok) { throw "no devtools" }
+
+      - name: Dump app registry
+        shell: pwsh
+        run: |
+          npm init -y | Out-Null
+          npm install playwright-core --no-audit --no-fund 2>&1 | Select-Object -Last 1
+          @'
+
+          const { chromium } = require("playwright-core");
+          const fs = require("fs");
+          const path = require("path");
+          const out = path.join(process.cwd(), "probe");
+          fs.mkdirSync(out, { recursive: true });
+          (async () => {
+            const browser = await chromium.connectOverCDP("http://127.0.0.1:9222");
+            const ctx = browser.contexts()[0];
+            let page = ctx.pages().find(p => !p.url().startsWith("devtools://")) || ctx.pages()[0];
+            await page.waitForLoadState("domcontentloaded").catch(()=>{});
+            await page.waitForTimeout(7000);
+            const bodyText = () => page.evaluate(() => (document.body.innerText||"").replace(/\s+/g," "));
+            const press = async (labels) => {
+              for (const L of labels) {
+                const b = page.locator('button:has-text("' + L + '")').first();
+                if (await b.count()) { try { await b.click({ timeout: 4000 }); return L; } catch(e){} }
+              }
+              return null;
+            };
+            const dismiss = async () => {
+              for (let k=0;k<3;k++) {
+                const t = await bodyText();
+                if (!t.includes("مفتاح الاسترداد")) return;
+                const cbs = page.locator("input[type=checkbox]");
+                for (let j=0;j<await cbs.count();j++){ try { if (!(await cbs.nth(j).isChecked())) await cbs.nth(j).click({force:true}); } catch(e){} }
+                await page.waitForTimeout(300); await press(["متابعة","Continue"]); await page.waitForTimeout(2500);
+              }
+            };
+            for (let i=0;i<9;i++) {
+              const t = await bodyText();
+              if (t.includes("اتفاقية الترخيص")) {
+                const cbs = page.locator("input[type=checkbox]");
+                for (let k=0;k<await cbs.count();k++){ try { if (!(await cbs.nth(k).isChecked())) await cbs.nth(k).click({force:true}); } catch(e){} }
+                await page.waitForTimeout(400); await press(["أوافق","موافق","متابعة"]); await page.waitForTimeout(4000); continue;
+              }
+              if (t.includes("إنشاء حساب المالك")) {
+                const ins = page.locator("input:not([type=checkbox])");
+                if (await ins.count() >= 4) { await ins.nth(0).fill("صيدلية الاختبار"); await ins.nth(1).fill("اختبار ويندوز"); await ins.nth(2).fill("owner"); await ins.nth(3).fill("Test12345"); }
+                await press(["ابدأ","Start"]); await page.waitForTimeout(7000); continue;
+              }
+              if (t.includes("مفتاح الاسترداد")) { await dismiss(); continue; }
+              if (t.includes("تسجيل الدخول")) {
+                const ins2 = page.locator("input:not([type=checkbox])");
+                if (await ins2.count() >= 2) { await ins2.nth(0).fill("owner"); await ins2.nth(1).fill("Test12345"); }
+                try { await ins2.nth(1).press("Enter"); } catch(e) { await press(["دخول"]); }
+                await page.waitForTimeout(11000); continue;
+              }
+              break;
+            }
+            await dismiss();
+            const dump = await page.evaluate(() => {
+              const res = { navCode: null, navLen: 0, fnNames: [], dncKeys: [], dnScreensKeys: 0, ls: [], scripts: [], hasDB: null, dbTables: [] };
+              try { if (Array.isArray(window.NAV_CODE)) { res.navCode = window.NAV_CODE; res.navLen = window.NAV_CODE.length; } } catch(e){}
+              for (const k of Object.keys(window)) {
+                try { if (typeof window[k] === "function") res.fnNames.push(k); } catch(e){}
+              }
+              try { if (window.DNC) res.dncKeys = Object.keys(window.DNC).slice(0, 200); } catch(e){}
+              try { if (window.DN_SCREENS) res.dnScreensKeys = Object.keys(window.DN_SCREENS).length; } catch(e){}
+              try { res.ls = Object.keys(localStorage); } catch(e){}
+              try { res.scripts = Array.from(document.querySelectorAll("script[src]")).map(s => s.getAttribute("src")).slice(0,20); } catch(e){}
+              try { res.hasDB = typeof window.db + "|" + typeof window.DB + "|" + typeof window.sqlite; } catch(e){}
+              return res;
+            });
+            fs.writeFileSync(path.join(out, "dump.json"), JSON.stringify(dump, null, 1));
+            console.log("NAV:", dump.navLen, "| fn count:", dump.fnNames.length, "| dnc:", dump.dncKeys.length, "| screens:", dump.dnScreensKeys, "| db:", dump.hasDB);
+            console.log("FN:", JSON.stringify(dump.fnNames).slice(0, 1500));
+            console.log("DNC:", JSON.stringify(dump.dncKeys).slice(0, 1200));
+            console.log("LS:", JSON.stringify(dump.ls).slice(0, 600));
+            const views = {};
+            (dump.navCode || []).forEach(x => { views[x.view] = (views[x.view] || 0) + 1; });
+            console.log("VIEWS:", JSON.stringify(views));
+            console.log("STATUS:", JSON.stringify((dump.navCode||[]).reduce((a,x) => { a[x.st] = (a[x.st]||0)+1; return a; }, {})));
+            await browser.close();
+          })().catch(e => { console.error("ERR", String(e).slice(0, 400)); process.exit(1); });
+
+          '@ | Out-File -FilePath probe.js -Encoding utf8
+          node probe.js
+
+      - name: Upload artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: probe
+          path: probe
+          if-no-files-found: warn
