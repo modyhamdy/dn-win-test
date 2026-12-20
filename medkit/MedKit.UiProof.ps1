@@ -256,11 +256,16 @@ function Add-LogBox {
         $font = New-Object System.Drawing.Font('Segoe UI', 8.5)
         $brush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(200, 210, 228))
         $dim = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(139, 151, 173))
+        # Set the flags as numbers: reading the enum's static field inside this
+        # Paint closure comes back null on Windows PowerShell 5.1, and the throw
+        # lands in the window as "Unhandled exception ... Cannot convert null to
+        # type System.Drawing.StringFormatFlags" with a red X over the log box.
+        # DirectionRightToLeft is 1, DirectionLeftToRight is 0.
         $sfRtl = New-Object System.Drawing.StringFormat
-        $sfRtl.FormatFlags = [System.Drawing.StringFormatFlags]::DirectionRightToLeft
+        $sfRtl.FormatFlags = 1
         $sfRtl.Alignment = [System.Drawing.StringAlignment]::Near
         $sfLtr = New-Object System.Drawing.StringFormat
-        $sfLtr.FormatFlags = [System.Drawing.StringFormatFlags]::DirectionLeftToRight
+        $sfLtr.FormatFlags = 0
         $sfLtr.Alignment = [System.Drawing.StringAlignment]::Near
         $y = 8
         foreach ($ln in $lines) {
@@ -528,6 +533,10 @@ if ($ShowSeconds -gt 0) {
     # a window that is never shown has nothing for the screen to show.
     Set-Stage 'showing bconnect'
     Write-Host ('showing the B-Connect window for ' + $ShowSeconds + 's')
+    # Park it at the top left: the runner's screen is 1024 wide and the window is
+    # a little wider, so centring it clips both edges.
+    $f2.StartPosition = 'Manual'
+    $f2.Location = New-Object System.Drawing.Point(0, 0)
     try { $f2.Show() } catch { Write-Host ('show failed: ' + $_.Exception.Message) }
     $until = (Get-Date).AddSeconds($ShowSeconds)
     while ((Get-Date) -lt $until) {
