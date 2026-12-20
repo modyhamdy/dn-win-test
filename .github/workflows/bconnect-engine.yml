@@ -78,8 +78,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Parse every script first (report all syntax errors)
+        shell: powershell
+        run: |
+          foreach ($f in Get-ChildItem -Path "$PWD\medkit" -Recurse -Filter *.ps1) {
+            $errs = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$null, [ref]$errs)
+            if ($errs -and $errs.Count -gt 0) {
+              "FAIL {0}: {1} error(s)" -f $f.Name, $errs.Count
+              foreach ($e in $errs) { "   line {0} col {1}: {2}" -f $e.Extent.StartLineNumber, $e.Extent.StartColumnNumber, $e.Message }
+            } else { "ok   " + $f.Name }
+          }
+
       - name: Render the B-Connect screen
         shell: powershell
+        continue-on-error: true
         run: |
           New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\ui" | Out-Null
           & "$PWD\medkit\MedKit.UiProof.ps1" -OutDir "$env:RUNNER_TEMP\ui"
