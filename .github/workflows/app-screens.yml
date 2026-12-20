@@ -68,6 +68,17 @@ jobs:
             await page.waitForTimeout(9000);
             const shot = async (n) => { const f = path.join(out, n + ".png"); await page.screenshot({ path: f }); console.log("shot:", f); };
             await shot("00-start");
+            // accept the license agreement, then continue to the main window
+            try {
+              const cb = page.locator('input[type=checkbox]').first();
+              if (await cb.count()) { await cb.check({ timeout: 4000 }).catch(async () => { await cb.click({ timeout: 4000 }); }); }
+              await page.waitForTimeout(1200);
+              await shot("01-license-accepted");
+              const btn = page.locator('button:has-text("متابعة"), button:has-text("موافق"), button:has-text("Continue"), button:has-text("Agree")').first();
+              if (await btn.count()) { await btn.click({ timeout: 4000 }); }
+              await page.waitForTimeout(6000);
+              await shot("02-after-continue");
+            } catch (e) { console.log("license step:", e.message.split("\n")[0]); }
             const info = await page.evaluate(() => ({
               url: location.href,
               title: document.title,
@@ -113,7 +124,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add shots
           git commit -m "shots: app screens ${{ inputs.version }} run $env:GITHUB_RUN_ID [skip ci]"
-          git push
+          git pull --rebase --autostash origin main
+          git push origin HEAD:main
 
       - name: Upload artifact
         if: always()
