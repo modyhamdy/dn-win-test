@@ -6,12 +6,14 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   windows:
     runs-on: windows-latest
     steps:
+      - uses: actions/checkout@v4
+
       - name: System info
         shell: pwsh
         run: |
@@ -31,10 +33,20 @@ jobs:
           $bmp = New-Object System.Drawing.Bitmap($v.Width, $v.Height)
           $g = [System.Drawing.Graphics]::FromImage($bmp)
           $g.CopyFromScreen($v.Location, [System.Drawing.Point]::Empty, $v.Size)
-          $bmp.Save("$env:RUNNER_TEMP\desktop.png")
-          "png bytes: " + (Get-Item "$env:RUNNER_TEMP\desktop.png").Length
+          New-Item -ItemType Directory -Force -Path shots | Out-Null
+          $bmp.Save("$PWD\shots\desktop.png")
+          "png bytes: " + (Get-Item "$PWD\shots\desktop.png").Length
+
+      - name: Publish screenshot to repo
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add shots
+          git commit -m "shots: desktop run $env:GITHUB_RUN_ID [skip ci]"
+          git push
 
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-screenshot
-          path: ${{ runner.temp }}/desktop.png
+          path: shots/desktop.png
