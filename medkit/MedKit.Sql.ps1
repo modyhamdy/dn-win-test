@@ -304,6 +304,9 @@ function Drop-TempDatabase {
     #>
     param([pscustomobject]$Provider, [string]$DatabaseName, [int]$Attempts = 3)
     $result = [pscustomobject]@{ Dropped = $false; StillThere = $true; Error = ''; Attempts = 0 }
+    # SqlClient pools connections per database. A pooled connection still counts as
+    # "in use", and DROP DATABASE refuses. Empty the pools first, every attempt.
+    try { [System.Data.SqlClient.SqlConnection]::ClearAllPools() } catch { }
     $q = @"
 IF DB_ID(N'$DatabaseName') IS NOT NULL
 BEGIN
@@ -313,6 +316,7 @@ END
 "@
     for ($i = 1; $i -le $Attempts; $i++) {
         $result.Attempts = $i
+        try { [System.Data.SqlClient.SqlConnection]::ClearAllPools() } catch { }
         try { [void](Invoke-SqlNonQuery -Provider $Provider -Query $q -Timeout 300) }
         catch { $result.Error = $_.Exception.Message }
         Start-Sleep -Milliseconds 800
