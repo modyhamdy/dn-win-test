@@ -1,0 +1,61 @@
+{
+ "globals": [
+  "DN_SCREENS:object",
+  "applyPackageText:function",
+  "approvalDlg:function",
+  "applyRemoteFlag:function",
+  "applyLicenceLivePush:function",
+  "applyLang:function",
+  "applyGuards:function",
+  "DNC:object",
+  "applyAvgCost:function",
+  "DN_PROVIDERS:object",
+  "DN_DRUGINFO:object",
+  "DN_DRUGINFO_VERDICT:object",
+  "DN_DRUGINFO_AR:object"
+ ],
+ "arrays": [
+  {
+   "key": "NAV_CODE",
+   "n": 190,
+   "fields": [
+    "id",
+    "label",
+    "view",
+    "st",
+    "note",
+    "sec",
+    "secId"
+   ],
+   "sample": [
+    {
+     "id": "s1.1",
+     "label": "شاشة كاشير سريعة (نقطة بيع)",
+     "view": "pos",
+     "st": "B",
+     "note": "",
+     "sec": "المبيعات",
+     "secId": "s1"
+    },
+    {
+     "id": "s1.2",
+     "label": "البيع بالباركود أو اسم الدواء",
+     "view": "pos",
+     "st": "B",
+     "note": "",
+     "sec": "المبيعات",
+     "secId": "s1"
+    },
+    {
+     "id": "s1.3",
+     "label": "دعم قارئ الباركود",
+     "view": "pos",
+     "st": "B",
+     "note": "يدعم قارئات الباركود العادية: امسح الباركود في شاشة الكاشير.",
+     "sec": "المبيعات",
+     "secId": "s1"
+    }
+   ]
+  }
+ ]
+}
