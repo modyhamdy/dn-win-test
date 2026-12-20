@@ -1,0 +1,71 @@
+name: bconnect-engine
+
+# Real Windows measurement for the Med Kit "open a B-Connect backup" button.
+# Two machines in parallel:
+#   localdb : what the tool finds on a clean image (LocalDB runtime, no service)
+#   express : a real SQL Server Express service instance, like the owner's laptop
+# Each job runs MedKit.ps1 end to end on a synthetic .Gen with two Arabic tables
+# and publishes summary.json plus the Med Kit output folder.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'medkit/**'
+      - '.github/workflows/bconnect-engine.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  localdb:
+    name: MedKit on a machine with LocalDB only
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: What is on this machine
+        shell: powershell
+        run: |
+          [System.Environment]::OSVersion.VersionString
+          (Get-CimInstance Win32_OperatingSystem).Caption
+          "user: " + (whoami)
+          Get-Command sqllocaldb.exe -ErrorAction SilentlyContinue | ForEach-Object { "sqllocaldb: " + $_.Source }
+          Get-Command sqlcmd.exe -ErrorAction SilentlyContinue | ForEach-Object { "sqlcmd: " + $_.Source }
+
+      - name: Run the engine test (LocalDB path)
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Continue'
+          & "$PWD\medkit\tests\Test-BConnectEngine.ps1" -OutRoot "$env:RUNNER_TEMP\bconnect-localdb"
+          "exit=$LASTEXITCODE"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bconnect-localdb
+          path: ${{ runner.temp }}/bconnect-localdb
+          if-no-files-found: warn
+
+  express:
+    name: MedKit on a machine with SQL Server Express
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run the engine test (Express service instance)
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Continue'
+          & "$PWD\medkit\tests\Test-BConnectEngine.ps1" -OutRoot "$env:RUNNER_TEMP\bconnect-express" -InstallExpress
+          "exit=$LASTEXITCODE"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bconnect-express
+          path: ${{ runner.temp }}/bconnect-express
+          if-no-files-found: warn
