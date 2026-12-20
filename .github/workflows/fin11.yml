@@ -1,0 +1,264 @@
+name: fin11
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: installer url
+        required: true
+      version:
+        description: version
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  f:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - name: Download and install
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = "$env:RUNNER_TEMP\setup.exe"
+          Invoke-WebRequest -Uri '${{ inputs.url }}' -OutFile $setup -UseBasicParsing
+          $target = "$env:RUNNER_TEMP\dn-app"
+          $p = Start-Process -FilePath $setup -ArgumentList '/S', "/D=$target" -Wait -PassThru
+          "INFO | install exit=$($p.ExitCode)"
+
+      - name: Launch with devtools port
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $target = "$env:RUNNER_TEMP\dn-app"
+          $exe = Get-ChildItem $target -Filter '*.exe' -File | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
+          Start-Process -FilePath $exe.FullName -ArgumentList '--remote-debugging-port=9222'
+          $ok = $false
+          for ($i=0; $i -lt 60; $i++) { try { Invoke-WebRequest 'http://127.0.0.1:9222/json/version' -UseBasicParsing -TimeoutSec 2 | Out-Null; $ok = $true; break } catch { Start-Sleep -Seconds 1 } }
+          if (-not $ok) { throw "no devtools" }
+
+      - name: Import prices, open shift, one sale, measure 10
+        shell: pwsh
+        run: |
+          npm init -y | Out-Null
+          npm install playwright-core --no-audit --no-fund 2>&1 | Select-Object -Last 1
+          @'
+
+          const { chromium } = require("playwright-core");
+          const fs = require("fs");
+          const path = require("path");
+          const out = path.join(process.cwd(), "fin2");
+          fs.mkdirSync(out, { recursive: true });
+          const TARGETS = [
+            ["pnl_detail", "الأرباح والخسائر", "الإدارة المالية"],
+            ["profit_detail", "ربحية الأصناف", "الإدارة المالية"],
+            ["suprep", "كشف حساب المورد", "المشتريات والموردون"],
+            ["pur", "تقرير المشتريات", "الإدارة المالية"],
+            ["purlist", "سجل فواتير المشتريات", "المشتريات والموردون"],
+            ["sd_detail", "المبيعات اليومي", "الإدارة المالية"],
+            ["rx_hourly", "المبيعات بالساعة", "الإدارة المالية"],
+            ["journal", "اليومية", "الإدارة المالية"],
+            ["insdiff", "فروق حصة", "الإدارة المالية"],
+            ["rep_detail", "تقرير فواتير المبيعات", "الإدارة المالية"]
+          ];
+          (async () => {
+            const browser = await chromium.connectOverCDP("http://127.0.0.1:9222");
+            const ctx = browser.contexts()[0];
+            let page = ctx.pages().find(p => !p.url().startsWith("devtools://")) || ctx.pages()[0];
+            await page.waitForLoadState("domcontentloaded").catch(()=>{});
+            await page.waitForTimeout(7000);
+            const bodyText = () => page.evaluate(() => (document.body.innerText||"").replace(/\s+/g," "));
+            const contentText = () => page.evaluate(() => {
+              const aside = document.querySelector("aside");
+              let best = null, bestLen = 0;
+              document.querySelectorAll("div,section,main,article").forEach(e => {
+                if (aside && (e === aside || aside.contains(e))) return;
+                const r = e.getBoundingClientRect();
+                if (r.width < 380 || r.height < 150) return;
+                const t = (e.innerText||"").trim();
+                if (t.length > bestLen) { bestLen = t.length; best = e; }
+              });
+              const t = best ? best.innerText : (document.body.innerText||"");
+              return t.replace(/\s+/g," ");
+            });
+            const press = async (labels) => {
+              for (const L of labels) {
+                const b = page.locator('button:has-text("' + L + '")').first();
+                if (await b.count()) { try { await b.click({ timeout: 4000 }); return L; } catch(e){} }
+              }
+              return null;
+            };
+            const clickText = (lab, exact) => page.evaluate(([l, ex]) => {
+              const els = Array.from(document.querySelectorAll("a,button,div,span,li,label"));
+              const cand = els.filter(e => { const t = (e.textContent||"").trim(); return ex ? t === l : t.includes(l); });
+              if (!cand.length) return false;
+              const el = cand[cand.length-1];
+              el.scrollIntoView({ block: "center" });
+              el.click();
+              return true;
+            }, [lab, exact]);
+            const dismiss = async () => {
+              for (let k=0;k<3;k++) {
+                const t = await bodyText();
+                if (!t.includes("مفتاح الاسترداد")) return;
+                const cbs = page.locator("input[type=checkbox]");
+                for (let j=0;j<await cbs.count();j++){ try { if (!(await cbs.nth(j).isChecked())) await cbs.nth(j).click({force:true}); } catch(e){} }
+                await page.waitForTimeout(300); await press(["متابعة","Continue"]); await page.waitForTimeout(2500);
+              }
+            };
+            const steps = [];
+            const note = (o) => { steps.push(o); console.log("STEP:", JSON.stringify(o)); };
+            for (let i=0;i<9;i++) {
+              const t = await bodyText();
+              if (t.includes("اتفاقية الترخيص")) {
+                const cbs = page.locator("input[type=checkbox]");
+                for (let k=0;k<await cbs.count();k++){ try { if (!(await cbs.nth(k).isChecked())) await cbs.nth(k).click({force:true}); } catch(e){} }
+                await page.waitForTimeout(400); await press(["أوافق","موافق","متابعة"]); await page.waitForTimeout(4000); continue;
+              }
+              if (t.includes("إنشاء حساب المالك")) {
+                const ins = page.locator("input:not([type=checkbox])");
+                if (await ins.count() >= 4) { await ins.nth(0).fill("صيدلية الاختبار"); await ins.nth(1).fill("اختبار ويندوز"); await ins.nth(2).fill("owner"); await ins.nth(3).fill("Test12345"); }
+                await press(["ابدأ","Start"]); await page.waitForTimeout(7000); continue;
+              }
+              if (t.includes("مفتاح الاسترداد")) { await dismiss(); continue; }
+              if (t.includes("تسجيل الدخول")) {
+                const ins2 = page.locator("input:not([type=checkbox])");
+                if (await ins2.count() >= 2) { await ins2.nth(0).fill("owner"); await ins2.nth(1).fill("Test12345"); }
+                try { await ins2.nth(1).press("Enter"); } catch(e) { await press(["دخول"]); }
+                await page.waitForTimeout(11000); continue;
+              }
+              break;
+            }
+            await dismiss();
+            await page.screenshot({ path: path.join(out, "00-main.png") });
+
+            // ---- import price list
+            try {
+              await clickText("المخزون", true); await page.waitForTimeout(2600);
+              await clickText("إدارة الأصناف", false); await page.waitForTimeout(3000);
+              await page.screenshot({ path: path.join(out, "10-inventory.png") });
+              const opened = await clickText("استيراد قائمة أسعار", false);
+              note({ step: "open-import", opened });
+              await page.waitForTimeout(2500);
+              await page.screenshot({ path: path.join(out, "11-import-dialog.png") });
+              const dlg = await page.evaluate(() => {
+                const els = Array.from(document.querySelectorAll('div,form,section'));
+                const cand = els.filter(e => /استيراد|CSV|Excel|XML/.test(e.innerText||"") && (e.innerText||"").length < 900);
+                cand.sort((a,b) => (a.innerText||"").length - (b.innerText||"").length);
+                const t = cand.length ? cand[0].innerText.replace(/\s+/g," ") : "";
+                const files = document.querySelectorAll('input[type=file]').length;
+                const inputs = Array.from(document.querySelectorAll('input:not([type=file])')).map(i => i.placeholder || i.name || i.id || i.type).slice(0,10);
+                return { text: t.slice(0, 700), fileInputs: files, inputs };
+              });
+              note({ step: "dialog-info", dlg });
+              const csv = path.join(process.cwd(), "prices.csv");
+              let csvLog = "no-file";
+              const fi = page.locator('input[type=file]');
+              if (await fi.count()) {
+                await fi.first().setInputFiles(csv).catch(e => { csvLog = "setInputFiles-err:" + e.message.split("\n")[0]; });
+                if (csvLog === "no-file") csvLog = "uploaded";
+              }
+              note({ step: "csv-upload", csvLog });
+              await page.waitForTimeout(2000);
+              await page.screenshot({ path: path.join(out, "12-after-upload.png") });
+              const confirmBtn = await press(["استيراد","تأكيد","رفع","حفظ"]);
+              note({ step: "import-confirm", confirmBtn });
+              await page.waitForTimeout(5000);
+              await page.screenshot({ path: path.join(out, "13-after-import.png") });
+              const afterImport = await contentText();
+              note({ step: "after-import", head: afterImport.slice(0, 400) });
+              // verify product exists
+              const search = page.locator("input[type=text]").first();
+              if (await search.count()) { try { await search.fill("باراسيتامول"); await page.waitForTimeout(2500); } catch(e){} }
+              await page.screenshot({ path: path.join(out, "14-search.png") });
+              const searched = await contentText();
+              note({ step: "search-result", has: searched.includes("باراسيتامول"), head: searched.slice(0, 300) });
+            } catch (e) { note({ step: "import-error", err: String(e).slice(0, 300) }); }
+
+            // ---- open shift + one sale
+            try {
+              await clickText("المبيعات", true); await page.waitForTimeout(3000);
+              await page.screenshot({ path: path.join(out, "20-sales.png") });
+              const shift = await press(["فتح وردية"]);
+              note({ step: "open-shift", got: shift });
+              await page.waitForTimeout(2500);
+              await page.screenshot({ path: path.join(out, "21-shift-form.png") });
+              const sIns = page.locator("input:not([type=checkbox]):not([type=file])");
+              const n = await sIns.count();
+              for (let k=0;k<n && k<3;k++) { try { await sIns.nth(k).fill("100"); } catch(e){} }
+              const confirmShift = await press(["فتح","تأكيد","موافق","بدء"]);
+              note({ step: "shift-confirm", got: confirmShift, inputs: n });
+              await page.waitForTimeout(4000);
+              await page.screenshot({ path: path.join(out, "22-after-shift.png") });
+              const sText = await contentText();
+              note({ step: "after-shift", head: sText.slice(0, 300) });
+              const saleTab = await clickText("شاشة البيع", false);
+              note({ step: "sale-tab", saleTab });
+              await page.waitForTimeout(3000);
+              const sSearch = page.locator("input[type=text]").first();
+              if (await sSearch.count()) { try { await sSearch.fill("باراسيتامول"); await page.waitForTimeout(2500); } catch(e){} }
+              await page.screenshot({ path: path.join(out, "23-sale-search.png") });
+              const pick = await clickText("باراسيتامول", false);
+              note({ step: "sale-pick", pick });
+              await page.waitForTimeout(2000);
+              await page.screenshot({ path: path.join(out, "24-sale-cart.png") });
+              const pay = await press(["دفع","إتمام","حفظ الفاتورة","تأكيد الدفع"]);
+              note({ step: "sale-pay", pay });
+              await page.waitForTimeout(4000);
+              await page.screenshot({ path: path.join(out, "25-after-pay.png") });
+              note({ step: "after-pay", head: (await contentText()).slice(0, 300) });
+            } catch (e) { note({ step: "sale-error", err: String(e).slice(0, 300) }); }
+
+            // ---- measure 10 screens
+            const results = [];
+            for (const [id, title, section] of TARGETS) {
+              let rec = { id, title, section };
+              try {
+                await dismiss();
+                await clickText(section, true); await page.waitForTimeout(2200);
+                let hit = await clickText(title, false);
+                if (!hit) { await clickText("مميزات إضافية", true); await page.waitForTimeout(1800); hit = await clickText(title, false); }
+                rec.clicked = hit;
+                await page.waitForTimeout(3200);
+                await dismiss();
+                const c = await contentText();
+                const money = c.match(/-?\d[\d,]*\.\d{2}/g) || [];
+                const nonZero = money.filter(x => !/^-?0(\.0+)?$/.test(x.replace(/,/g,"")));
+                rec.len = c.length;
+                rec.moneyTotal = money.length;
+                rec.moneyNonZero = nonZero.length;
+                rec.sampleMoney = money.slice(0, 8);
+                rec.empty = /لا توجد بيانات|لا توجد سجلات|لا توجد نتائج|لا توجد حركات|فارغ/.test(c);
+                rec.error = /خطأ|تعذر|فشل|Error/i.test(c);
+                rec.head = c.slice(0, 320);
+                await page.screenshot({ path: path.join(out, "30-" + id + ".png") });
+              } catch (e) { rec.err = String(e).slice(0, 200); }
+              results.push(rec);
+              console.log("SCREEN:", JSON.stringify({ id, clicked: rec.clicked, money: rec.moneyTotal, nonZero: rec.moneyNonZero, empty: rec.empty, error: rec.error }));
+            }
+            fs.writeFileSync(path.join(out, "screens.json"), JSON.stringify(results, null, 1));
+            fs.writeFileSync(path.join(out, "steps.json"), JSON.stringify(steps, null, 1));
+            await browser.close();
+          })().catch(e => { console.error("ERR", String(e).slice(0, 400)); process.exit(1); });
+
+          '@ | Out-File -FilePath fin2.js -Encoding utf8
+
+          "name,barcode,sale_price,cost" | Set-Content -Path prices.csv -Encoding UTF8
+          "باراسيتامول 500 مجم,100000000001,25.00,18.00" | Add-Content -Path prices.csv -Encoding UTF8
+          "أموكسيسيلين 500 مجم,100000000002,40.00,29.00" | Add-Content -Path prices.csv -Encoding UTF8
+          "فيتامين سي 1000,100000000003,15.00,9.00" | Add-Content -Path prices.csv -Encoding UTF8
+          "أوميبرازول 20 مجم,100000000004,30.00,21.00" | Add-Content -Path prices.csv -Encoding UTF8
+          "INFO | csv ready"
+          node fin2.js
+          Get-ChildItem fin2 | Select-Object Name, Length
+
+
+      - name: Upload artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fin2
+          path: fin2
+          if-no-files-found: warn
