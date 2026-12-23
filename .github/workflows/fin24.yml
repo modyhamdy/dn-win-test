@@ -353,6 +353,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
+          retention-days: 3
           name: m7
           path: m7
           if-no-files-found: warn

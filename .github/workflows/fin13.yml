@@ -171,6 +171,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
+          retention-days: 3
           name: m6
           path: m6
           if-no-files-found: warn

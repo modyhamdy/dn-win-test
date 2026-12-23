@@ -45,6 +45,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          retention-days: 3
           name: bconnect-localdb
           path: ${{ runner.temp }}/bconnect-localdb
           if-no-files-found: warn
@@ -66,6 +67,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          retention-days: 3
           name: bconnect-express
           path: ${{ runner.temp }}/bconnect-express
           if-no-files-found: warn
@@ -145,6 +147,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          retention-days: 3
           name: medkit-ui
           path: ${{ runner.temp }}/ui
           if-no-files-found: warn
@@ -166,6 +169,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          retention-days: 3
           name: bconnect-scale
           path: ${{ runner.temp }}/bconnect-scale
           if-no-files-found: warn
