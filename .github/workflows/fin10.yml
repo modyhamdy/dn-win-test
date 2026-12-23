@@ -197,3 +197,5 @@ jobs:
           name: fin
           path: fin
           if-no-files-found: warn
+
+        if: ${{ vars.UPLOAD_ARTIFACTS == 'true' }}

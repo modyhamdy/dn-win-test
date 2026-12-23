@@ -338,3 +338,5 @@ jobs:
           name: app-screenshots
           path: shots
           if-no-files-found: warn
+
+        if: ${{ vars.UPLOAD_ARTIFACTS == 'true' }}

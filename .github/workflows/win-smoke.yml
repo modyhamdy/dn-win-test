@@ -51,3 +51,5 @@ jobs:
           retention-days: 3
           name: desktop-screenshot
           path: shots/desktop.png
+
+        if: ${{ vars.UPLOAD_ARTIFACTS == 'true' }}

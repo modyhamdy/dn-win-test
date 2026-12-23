@@ -43,7 +43,7 @@ jobs:
           "exit=$LASTEXITCODE"
 
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && vars.UPLOAD_ARTIFACTS == 'true' }}
         with:
           retention-days: 3
           name: bconnect-localdb
@@ -65,7 +65,7 @@ jobs:
           "exit=$LASTEXITCODE"
 
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && vars.UPLOAD_ARTIFACTS == 'true' }}
         with:
           retention-days: 3
           name: bconnect-express
@@ -145,7 +145,7 @@ jobs:
           Get-ChildItem $ui | ForEach-Object { "artifact {0} {1} bytes" -f $_.Name, $_.Length }
 
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && vars.UPLOAD_ARTIFACTS == 'true' }}
         with:
           retention-days: 3
           name: medkit-ui
@@ -167,7 +167,7 @@ jobs:
           "exit=$LASTEXITCODE"
 
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && vars.UPLOAD_ARTIFACTS == 'true' }}
         with:
           retention-days: 3
           name: bconnect-scale

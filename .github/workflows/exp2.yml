@@ -135,3 +135,5 @@ jobs:
           name: exp2
           path: exp2
           if-no-files-found: warn
+
+        if: ${{ vars.UPLOAD_ARTIFACTS == 'true' }}

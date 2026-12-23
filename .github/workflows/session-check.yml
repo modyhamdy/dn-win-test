@@ -57,7 +57,7 @@ jobs:
           "saved screenshot"
 
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && vars.UPLOAD_ARTIFACTS == 'true' }}
         with:
           retention-days: 3
           name: session-check

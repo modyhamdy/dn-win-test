@@ -68,3 +68,5 @@ jobs:
           name: dump
           path: dump
           if-no-files-found: warn
+
+        if: ${{ vars.UPLOAD_ARTIFACTS == 'true' }}

@@ -118,3 +118,5 @@ jobs:
           name: fail-dialog
           path: ${{ runner.temp }}/fail-dialog.png
           if-no-files-found: warn
+
+        if: ${{ vars.UPLOAD_ARTIFACTS == 'true' }}

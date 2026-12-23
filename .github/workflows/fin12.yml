@@ -190,3 +190,5 @@ jobs:
           name: m5
           path: m5
           if-no-files-found: warn
+
+        if: ${{ vars.UPLOAD_ARTIFACTS == 'true' }}

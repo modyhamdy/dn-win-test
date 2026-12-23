@@ -132,3 +132,5 @@ jobs:
           name: probe
           path: probe
           if-no-files-found: warn
+
+        if: ${{ vars.UPLOAD_ARTIFACTS == 'true' }}
